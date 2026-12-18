@@ -4,6 +4,11 @@ All notable changes to TVShuffle are recorded here.
 
 ## [Unreleased]
 
+### 2026-12-18: Phase 3 YouTube (v0.3.0)
+* Backend: migration 0003 (app settings, encrypted secrets, YouTube channels/videos/follows); Google device sign-in; subscriptions, follows, upload discovery (background every ~2 h), queues; YouTube channels inside TVShuffle channels; `/v1/playback/next`; `reported_by` on session outcomes; admin page YouTube client form. New dependency: `cryptography`.
+* Android 0.3.0: YouTube screen, sign-in code screen, in-app YouTube player (official IFrame API) that plays videos back to back and continues a channel's lineup.
+* Roku 0.3.0: YouTube screen (connect, add channels, mark watched/skip), YouTube channels in My Channels.
+
 ### 2026-12-18: Phase 2 device test passed
 * Live TVmaze search/import, channel creation, Peacock app hand-off, "Did you finish?" and episode advance verified on the TVision Android TV box; Roku shows the same progress.
 * Android 0.2.2 (not yet delivered): search errors now show inside the search dialog instead of hanging on "Searching".

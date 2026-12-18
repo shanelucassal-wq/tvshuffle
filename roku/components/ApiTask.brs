@@ -15,7 +15,7 @@ sub execute()
         xfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
         xfer.InitClientCertificates()
     end if
-    xfer.AddHeader("X-Client", "roku/0.2.0")
+    xfer.AddHeader("X-Client", "roku/0.3.0")
     xfer.AddHeader("Accept", "application/json")
     if req.headers <> invalid then
         for each key in req.headers

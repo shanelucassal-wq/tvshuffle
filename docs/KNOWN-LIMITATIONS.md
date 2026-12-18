@@ -59,3 +59,14 @@
 * **"Which service has this show" is a guess** from the show's network (e.g. CBS shows suggest Paramount+). Always check it in My Shows.
 * **Story and franchise order** are accepted settings but behave like broadcast order until Phase 4.
 * **Start times are picked from a fixed list** (5:00 PM to 11:00 PM, every half hour) in the TV apps; any time can be set through the API.
+
+## Phase 3 limitations (YouTube)
+* Not yet tested against live Google services or on the owner's TVs; tests use a fake Google/YouTube.
+* The owner must create a free Google Cloud project and OAuth client (docs/YOUTUBE-SETUP.md). An unverified app shows Google's warning screen at sign-in and is capped at 100 users; an app left in "Testing" loses sign-in after 7 days.
+* Shorts detection is an estimate (3 minutes or less); the API has no Shorts flag.
+* Live streams and videos whose owners block embedding are left out of queues (they can't play in the embedded player).
+* Watch history from the YouTube app is not visible to TVShuffle (YouTube API limitation).
+* Resume position for YouTube is not saved yet: leaving a video part-way restarts it next time.
+* Roku can't play YouTube inside TVShuffle or open the YouTube app (Roku policy).
+* The YouTube player's behaviour inside Android System WebView on older TVs (e.g. Android 10) must be confirmed on the device.
+* If backend/.secret_key is lost, the stored YouTube secret and sign-ins can't be decrypted: re-enter the client on the admin page and reconnect.

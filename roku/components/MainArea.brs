@@ -37,7 +37,7 @@ sub startMain()
     m.subheader.visible = true
     m.list.visible = true
     content = CreateObject("roSGNode", "ContentNode")
-    for each label in ["Home", "My Shows", "My Channels", "Schedule", "Switch profile"]
+    for each label in ["Home", "My Shows", "My Channels", "YouTube", "Schedule", "Switch profile"]
         content.CreateChild("ContentNode").title = label
     end for
     m.nav.content = content
@@ -82,7 +82,7 @@ function mainKey(key as String) as Boolean
 end function
 
 sub onNavSelected()
-    tabs = ["home", "shows", "channels", "schedule", "profiles"]
+    tabs = ["home", "shows", "channels", "youtube", "schedule", "profiles"]
     t = tabs[m.nav.itemSelected]
     m.backStack = []
     if t = "profiles" then
@@ -107,6 +107,9 @@ sub openTab(t as String)
     else if t = "channels" then
         setHeader("My Channels", "Loading…")
         api("GET", "/channels", invalid, "onChannels")
+    else if t = "youtube" then
+        setHeader("YouTube", "Loading…")
+        api("GET", "/youtube/status", invalid, "onYtStatus")
     else if t = "schedule" then
         setHeader("Schedule", "Loading…")
         now = CreateObject("roDateTime")
@@ -158,6 +161,7 @@ function fmt24(hhmm as String) as String
 end function
 
 function epLabel(item as Object) as String
+    if item.type = "youtube_video" then return item.show + ": " + item.title
     if item.episode <> invalid then
         return item.show + " S" + item.season.ToStr() + "E" + item.episode.ToStr()
     end if
@@ -269,6 +273,30 @@ sub onListSelected()
         if m.channel.schedules.Count() > 0 then api("PATCH", "/schedules/" + m.channel.schedules[0].id, { start_time_local: row.time }, "onTimeSet")
     else if a = "removeItem" then
         api("DELETE", "/channels/" + m.channel.id + "/items/" + row.itemId, invalid, "onChannelChanged")
+    else if a = "channelAddYt" then
+        m.backStack.Push("channels")
+        api("GET", "/youtube/follows", invalid, "onPickYtForChannel")
+    else if a = "pickYt" then
+        api("POST", "/channels/" + m.channel.id + "/items", { source_type: "youtube_channel", source_id: row.channelId }, "onChannelChanged")
+    else if a = "ytConnect" then
+        api("POST", "/youtube/sign-in", {}, "onYtSignIn")
+    else if a = "ytSubs" then
+        m.backStack.Push("youtube")
+        setHeader("Your YouTube subscriptions", "Loading…")
+        api("GET", "/youtube/subscriptions", invalid, "onYtSubs")
+    else if a = "ytFollow" then
+        api("POST", "/youtube/follows", { youtube_id: row.youtubeId }, "onYtFollowed")
+    else if a = "ytRefresh" then
+        setHeader("YouTube", "Checking for new videos…")
+        api("POST", "/youtube/refresh", {}, "onYtChanged")
+    else if a = "ytFollowRow" then
+        m.sel = row.follow
+        showDialog(row.follow.channel.title, [row.follow.queued.ToStr() + " unwatched videos"], ["Remove this channel", "Cancel"], "onYtFollowAction")
+    else if a = "ytVideo" then
+        m.sel = row.video
+        showDialog(row.video.title, ["Roku can't play YouTube inside TVShuffle. Open the YouTube app and search for this title from " + row.video.channel + "."], ["I watched it", "Skip it", "Cancel"], "onYtVideoAction")
+    else if a = "ytDisconnect" then
+        api("POST", "/youtube/disconnect", {}, "onYtChanged")
     else if a = "deleteChannel" then
         api("DELETE", "/channels/" + m.channel.id, invalid, "onChannelDeleted")
     end if
@@ -279,7 +307,7 @@ sub onSlotAction()
     i = m.top.dialog.buttonSelected
     closeDialog()
     if i = 0 then
-        api("GET", "/playback/resolve?item_type=episode&item_id=" + m.sel.item.id + "&platform=roku", invalid, "onResolved")
+        api("GET", "/playback/resolve?item_id=" + m.sel.item.id + "&platform=roku", invalid, "onResolved")
     else if i = 1 then
         api("POST", "/slots/" + m.sel.id + "/skip", {}, "onSkipped")
     end if
@@ -289,7 +317,7 @@ sub onResolved(event as Object)
     r = event.getData()
     if failed(r) then return
     m.plan = r.data
-    api("POST", "/playback/sessions", { item_type: "episode", item_id: m.sel.item.id, slot_id: m.sel.id, plan_type: "manual" }, "onSessionStarted")
+    api("POST", "/playback/sessions", { item_id: m.sel.item.id, slot_id: m.sel.id, plan_type: "manual" }, "onSessionStarted")
 end sub
 
 sub onSessionStarted(event as Object)
@@ -427,9 +455,14 @@ sub showChannel(c as Object)
     if c.schedules.Count() > 0 then when = "Every night at " + fmt24(c.schedules[0].start_time_local)
     setHeader(c.name, when)
     rows = [{ label: "+ Add a show", action: "channelAddShow" }, { label: "Start time: " + when, action: "channelTime" }]
+    rows.Push({ label: "+ Add a YouTube channel", action: "channelAddYt" })
     for each it in c.items
         nxt = briefLabel(it.next_episode)
         if it.finished then nxt = "finished"
+        if it.source_type = "youtube_channel" then
+            nxt = "no new videos"
+            if it.next_video_title <> invalid then nxt = it.next_video_title
+        end if
         rows.Push({ label: "Remove: " + it.title + "  (next " + nxt + ")", action: "removeItem", itemId: it.id })
     end for
     rows.Push({ label: "Delete this channel", action: "deleteChannel" })
@@ -503,5 +536,141 @@ sub onGuide(event as Object)
         if s.state <> "planned" then row.label = row.label + "  (" + s.state + ")"
         rows.Push(row)
     end for
+    setRows(rows)
+end sub
+
+
+' ---------- YouTube ----------
+' Roku can't play YouTube inside another app and can't open the YouTube app (Roku policy), so on Roku
+' this screen manages channels and the queue; playback happens on Android TV or in the YouTube app.
+sub onYtStatus(event as Object)
+    r = event.getData()
+    if failed(r) then return
+    st = r.data
+    if not st.configured then
+        setHeader("YouTube", "Not set up yet. On your PC, open the TVShuffle admin page and add the Google client.")
+        setRows([])
+    else if not st.connected then
+        setHeader("YouTube", "Connect your YouTube account to choose channels from your subscriptions.")
+        setRows([{ label: "Connect YouTube", action: "ytConnect" }])
+    else
+        m.ytNote = st.quota_note
+        api("GET", "/youtube/follows", invalid, "onYtFollows")
+    end if
+end sub
+
+sub onYtFollows(event as Object)
+    r = event.getData()
+    if failed(r) then return
+    m.ytFollows = r.data
+    api("GET", "/youtube/queue?limit=30", invalid, "onYtQueue")
+end sub
+
+sub onYtQueue(event as Object)
+    r = event.getData()
+    if failed(r) then return
+    setHeader("YouTube", "Select a video to mark it watched or skip it. Watch videos in the YouTube app or on Android TV.")
+    rows = [{ label: "+ Add channels from my subscriptions", action: "ytSubs" }, { label: "Check for new videos", action: "ytRefresh" }]
+    for each f in m.ytFollows
+        rows.Push({ label: "Channel: " + f.channel.title + "  (" + f.queued.ToStr() + " unwatched)", action: "ytFollowRow", follow: f })
+    end for
+    for each v in r.data
+        rows.Push({ label: v.title + "  ·  " + v.channel, action: "ytVideo", video: v })
+    end for
+    rows.Push({ label: "Disconnect YouTube", action: "ytDisconnect" })
+    setRows(rows)
+end sub
+
+sub onYtSignIn(event as Object)
+    r = event.getData()
+    if failed(r) then return
+    showDialog("Connect YouTube", ["On your phone or computer, go to " + r.data.verification_url, "and enter this code:", r.data.user_code, "", "This screen closes by itself when you're done."], ["Cancel"], "onYtSignInCancel")
+    m.ytTimer = CreateObject("roSGNode", "Timer")
+    m.ytTimer.duration = r.data.interval
+    m.ytTimer.repeat = true
+    m.ytTimer.observeField("fire", "onYtPollTimer")
+    m.ytTimer.control = "start"
+end sub
+
+sub onYtPollTimer()
+    api("POST", "/youtube/sign-in/poll", {}, "onYtPoll")
+end sub
+
+sub stopYtTimer()
+    if m.ytTimer <> invalid then m.ytTimer.control = "stop"
+    m.ytTimer = invalid
+end sub
+
+sub onYtSignInCancel()
+    stopYtTimer()
+    closeDialog()
+end sub
+
+sub onYtPoll(event as Object)
+    r = event.getData()
+    if not r.ok or m.ytTimer = invalid then return
+    st = r.data.status
+    if st = "pending" then return
+    stopYtTimer()
+    closeDialog()
+    if st = "connected" then
+        openTab("youtube")
+    else
+        showDialog("YouTube", ["Sign-in didn't finish. Choose Connect YouTube to try again."], ["OK"], "onManualOk")
+    end if
+end sub
+
+sub onYtSubs(event as Object)
+    r = event.getData()
+    if failed(r) then return
+    setHeader("Your YouTube subscriptions", "Select a channel to add it to TVShuffle")
+    rows = []
+    for each c in r.data
+        label = c.title
+        if c.followed then label = label + "  (added)"
+        rows.Push({ label: label, action: "ytFollow", youtubeId: c.youtube_id })
+    end for
+    setRows(rows)
+end sub
+
+sub onYtFollowed(event as Object)
+    if failed(event.getData()) then return
+    m.subheader.text = "Added " + event.getData().data.channel.title
+end sub
+
+sub onYtChanged(event as Object)
+    if failed(event.getData()) then return
+    openTab("youtube")
+end sub
+
+sub onYtFollowAction()
+    i = m.top.dialog.buttonSelected
+    closeDialog()
+    if i = 0 then api("DELETE", "/youtube/follows/" + m.sel.id, invalid, "onYtChanged")
+end sub
+
+sub onYtVideoAction()
+    i = m.top.dialog.buttonSelected
+    closeDialog()
+    statuses = ["completed", "skipped"]
+    if i < 2 then api("POST", "/youtube/videos/" + m.sel.id + "/progress", { status: statuses[i] }, "onYtChanged")
+end sub
+
+sub onPickYtForChannel(event as Object)
+    r = event.getData()
+    if failed(r) then return
+    inChannel = {}
+    for each it in m.channel.items
+        inChannel[it.source_id] = true
+    end for
+    rows = []
+    for each f in r.data
+        if not inChannel.DoesExist(f.channel.id) then rows.Push({ label: f.channel.title, action: "pickYt", channelId: f.channel.id })
+    end for
+    if rows.Count() = 0 then
+        setHeader("Add a YouTube channel", "No YouTube channels to add. Add some on the YouTube screen first.")
+    else
+        setHeader("Add a YouTube channel to " + m.channel.name, "")
+    end if
     setRows(rows)
 end sub
