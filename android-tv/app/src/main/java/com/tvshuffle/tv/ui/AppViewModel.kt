@@ -87,7 +87,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private var token: String? = null
 
     private fun goHome(me: Me, profile: Profile) {
-        main = MainController(TvShuffleApi(serverUrl, token, profile.id), viewModelScope, "android_tv")
+        main = MainController(TvShuffleApi(serverUrl, token, profile.id), viewModelScope, "android_tv",
+            getApplication<Application>().getSharedPreferences("player", android.content.Context.MODE_PRIVATE))
         _screen.value = Screen.Home(me, profile)
         pendingContinue?.let { (ch, sess) -> pendingContinue = null; main?.autoContinue(getApplication(), ch, sess) }
     }

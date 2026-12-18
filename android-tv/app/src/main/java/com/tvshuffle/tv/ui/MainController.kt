@@ -29,6 +29,9 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 
+/** The YouTube app for Android TV / Google TV (opened with a standard youtube.com link). */
+const val YOUTUBE_PACKAGE = "com.google.android.youtube.tv"
+
 enum class Tab(val label: String) { Home("Home"), Shows("My Shows"), Channels("My Channels"), YouTube("YouTube"), Schedule("Schedule") }
 
 /** One video in TVShuffle's own player. */
@@ -60,7 +63,24 @@ sealed interface Overlay {
 }
 
 /** Holds the main screens' state. All decisions about what plays next come from the backend. */
-class MainController(private val api: TvShuffleApi, private val scope: CoroutineScope, private val platform: String) {
+class MainController(
+    private val api: TvShuffleApi,
+    private val scope: CoroutineScope,
+    private val platform: String,
+    private val prefs: android.content.SharedPreferences? = null,
+) {
+    /**
+     * Where YouTube videos play. The YouTube app plays smoothly on every box; TVShuffle's own player moves on by
+     * itself but can stutter on slower TVs. TVShuffle Auto notices the end in the YouTube app too.
+     */
+    var youtubeInApp by mutableStateOf(prefs?.getBoolean("youtube_in_app", false) ?: false)
+        private set
+
+    fun toggleYouTubePlayer() {
+        youtubeInApp = !youtubeInApp
+        prefs?.edit()?.putBoolean("youtube_in_app", youtubeInApp)?.apply()
+    }
+
     var tab by mutableStateOf(Tab.Home)
     var home by mutableStateOf<Home?>(null)
     var library by mutableStateOf<List<LibraryEntry>>(emptyList())
@@ -111,6 +131,15 @@ class MainController(private val api: TvShuffleApi, private val scope: Coroutine
     fun watch(context: Context, slot: Slot) = launchSafe {
         val r = api.resolve(slot.item.id, platform)
         for (plan in r.plans) {
+            if (plan.type == "in_app" && plan.youtubeVideoId != null && !youtubeInApp) {
+                val sess = api.startSession(SessionStart(itemId = slot.item.id, slotId = slot.id, planType = "deep_link"))
+                if (Autopilot.enabled) {
+                    Autopilot.begin(context, Handoff(sess.sessionId, slot.channelId, YOUTUBE_PACKAGE, slot.item.title ?: slot.item.show,
+                        slot.item.runtimeMinutes ?: 15, System.currentTimeMillis()))
+                }
+                openYouTubeApp(context, plan.youtubeVideoId)
+                return@launchSafe
+            }
             if (plan.type == "in_app" && plan.youtubeVideoId != null) {
                 val sess = api.startSession(SessionStart(itemId = slot.item.id, slotId = slot.id, planType = "in_app"))
                 player = PlayerState(
@@ -151,6 +180,9 @@ class MainController(private val api: TvShuffleApi, private val scope: Coroutine
     /** TVShuffle Auto: the show we handed off to has ended. Record it, then start the channel's next program. */
     fun autoContinue(context: Context, channelId: String, finishedSession: String?) = launchSafe {
         overlay = null
+        if (finishedSession != null && finishedSession.startsWith("queue:")) {
+            continueQueue(context, finishedSession.removePrefix("queue:")); return@launchSafe
+        }
         if (finishedSession != null) {
             dismissedSession = finishedSession
             runCatching { api.outcome(finishedSession, "completed", reportedBy = "player") }
@@ -293,12 +325,38 @@ class MainController(private val api: TvShuffleApi, private val scope: Coroutine
 
     fun skipVideo(v: YouTubeVideo) = launchSafe { api.youtubeProgress(v.id, "skipped"); ytQueue = api.youtubeQueue() }
 
-    fun playQueue(start: Int = 0) {
+    fun playQueue(context: Context, start: Int = 0) {
         val items = ytQueue.map { PlayItem(it.id, it.youtubeId, it.title, it.channel) }
         if (items.isEmpty()) { message = "Nothing in your YouTube queue. Add channels or check for new videos."; return }
         val i = start.coerceIn(0, items.lastIndex)
+        if (!youtubeInApp) {
+            val v = ytQueue[i]
+            if (Autopilot.enabled) {
+                // channelId "" = queue mode: when the video ends, Autopilot comes back and opens the next one.
+                Autopilot.begin(context, Handoff("queue:${v.id}", "", YOUTUBE_PACKAGE, v.title,
+                    ((v.durationSeconds ?: 600) + 59) / 60, System.currentTimeMillis()))
+            }
+            launchSafe { api.youtubeProgress(v.id, "started") }
+            openYouTubeApp(context, v.youtubeId)
+            return
+        }
         player = PlayerState(current = items[i], queue = items, index = i)
         launchSafe { api.youtubeProgress(items[i].itemId, "started") }
+    }
+
+    /** TVShuffle Auto, queue mode: the video ended in the YouTube app. Mark it watched and open the next one. */
+    fun continueQueue(context: Context, finishedVideoId: String) = launchSafe {
+        api.youtubeProgress(finishedVideoId, "completed")
+        ytQueue = api.youtubeQueue()
+        if (ytQueue.isEmpty()) message = "That's everything in your YouTube queue." else playQueue(context, 0)
+    }
+
+    private fun openYouTubeApp(context: Context, youtubeId: String) {
+        val uri = android.net.Uri.parse("https://www.youtube.com/watch?v=$youtubeId")
+        val intent = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val installed = runCatching { context.packageManager.getPackageInfo(YOUTUBE_PACKAGE, 0) }.isSuccess
+        if (installed) intent.setPackage(YOUTUBE_PACKAGE)
+        runCatching { context.startActivity(intent) }.onFailure { message = "Couldn't open the YouTube app." }
     }
 
     fun pickYouTube(c: Channel) = launchSafe {

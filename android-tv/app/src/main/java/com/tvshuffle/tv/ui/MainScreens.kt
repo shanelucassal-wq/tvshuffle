@@ -303,12 +303,18 @@ private fun YouTubeTab(c: MainController) {
             else -> {
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Button(onClick = { c.playQueue() }) { Text("Play all") }
+                        val ctx = LocalContext.current
+                        Button(onClick = { c.playQueue(ctx) }) { Text("Play all") }
+                        OutlinedButton(onClick = { c.toggleYouTubePlayer() }) {
+                            Text(if (c.youtubeInApp) "Plays in: TVShuffle" else "Plays in: YouTube app")
+                        }
                         OutlinedButton(onClick = { c.openSubscriptions() }) { Text("Add channels") }
                         OutlinedButton(onClick = { c.checkNewVideos() }) { Text("Check for new videos") }
                         OutlinedButton(onClick = { c.disconnectYouTube() }) { Text("Disconnect") }
                     }
-                    Muted("While playing: OK pauses, Right skips ahead, Left goes back, Up plays the next video, Back stops.",
+                    Muted(if (c.youtubeInApp) "TVShuffle player: OK pauses, Right skips ahead, Left goes back, Up plays the next video, Back stops."
+                        else if (com.tvshuffle.tv.autopilot.Autopilot.enabled) "Videos open in the YouTube app. When one ends, TVShuffle Auto opens the next."
+                        else "Videos open in the YouTube app. Come back to TVShuffle for the next one.",
                         Modifier.padding(top = 8.dp))
                 }
                 item { Heading("Your channels") }
@@ -351,7 +357,8 @@ private fun VideoRow(c: MainController, v: YouTubeVideo, index: Int) {
             Text(v.title, color = MaterialTheme.colorScheme.onSurface)
             Muted("${v.channel} · ${duration(v.durationSeconds)}" + if (v.status == "started" || v.status == "in_progress") " · started" else "")
         }
-        Button(onClick = { c.playQueue(index) }) { Text("Play") }
+        val ctx = LocalContext.current
+        Button(onClick = { c.playQueue(ctx, index) }) { Text("Play") }
         Spacer(Modifier.width(8.dp))
         OutlinedButton(onClick = { c.skipVideo(v) }) { Text("Skip") }
     }
