@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block body %}
+<section>
+  <h2>First-time setup</h2>
+  <p class="muted">Create the owner account for this {{ brand.name }} server. This is a {{ brand.name }} password only; never enter a streaming service password here.</p>
+  {% if err %}<div class="err">{{ err }}</div>{% endif %}
+  <form method="post" action="/admin/setup">
+    <label>Your name</label><input name="display_name" required maxlength="120">
+    <label>Email (used only to sign in here)</label><input name="email" type="email" required>
+    <label>Password (10+ characters)</label><input name="password" type="password" required minlength="10">
+    <label>First profile name</label><input name="profile_name" required maxlength="60">
+    <button type="submit">Create account</button>
+  </form>
+</section>
+{% endblock %}

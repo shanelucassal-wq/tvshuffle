@@ -1,0 +1,39 @@
+{
+  "_comment": "Provider capability data from Phase 0 research (docs/PROVIDER-CAPABILITIES.md). Values: yes, partial, unverified, no, policy_no. Nothing here is verified on the owner's devices yet; verified_on_device_at is only set after a real test (Phase 5).",
+  "research_date": "2026-12-17",
+  "defaults": {
+    "show_discovery": "no", "episode_identification": "no", "availability": "partial", "deep_link": "no",
+    "direct_playback": "no", "playback_status": "no", "resume_position": "no", "auto_transition": "no", "auto_return": "no"
+  },
+  "platform_defaults": {
+    "android_tv": {"deep_link": "unverified", "source_url": "https://developer.android.com/training/package-visibility/use-cases"},
+    "google_tv": {"deep_link": "unverified", "source_url": "https://developer.android.com/training/package-visibility/use-cases"},
+    "roku": {"deep_link": "policy_no", "source_url": "https://developer.roku.com/dev/docs/external-control-api",
+             "notes": "Roku forbids apps from issuing ECP commands, so TVShuffle cannot open other Roku apps. Manual instructions only."}
+  },
+  "providers": [
+    {"slug": "youtube", "name": "YouTube", "kind": "youtube",
+     "all": {"show_discovery": "yes", "episode_identification": "yes", "availability": "yes"},
+     "android_tv": {"deep_link": "yes", "direct_playback": "yes", "playback_status": "yes", "resume_position": "yes",
+                    "auto_transition": "yes", "auto_return": "yes", "source_url": "https://developers.google.com/youtube/iframe_api_reference",
+                    "notes": "Plays inside TVShuffle with the YouTube IFrame Player API; can also hand off to the YouTube app."},
+     "google_tv": {"deep_link": "yes", "direct_playback": "yes", "playback_status": "yes", "resume_position": "yes",
+                   "auto_transition": "yes", "auto_return": "yes", "source_url": "https://developers.google.com/youtube/iframe_api_reference",
+                   "notes": "Plays inside TVShuffle with the YouTube IFrame Player API; can also hand off to the YouTube app."},
+     "roku": {"notes": "Roku has no sanctioned way to play YouTube inside another app and forbids launching apps. Watch in the YouTube app, then confirm in TVShuffle."}},
+    {"slug": "youtube_tv", "name": "YouTube TV", "kind": "live_tv",
+     "all": {"availability": "no"},
+     "android_tv": {"notes": "Open app only. No public API for DVR, guide or playback."},
+     "google_tv": {"notes": "Open app only. No public API for DVR, guide or playback."}},
+    {"slug": "netflix", "name": "Netflix", "kind": "subscription_streaming"},
+    {"slug": "prime_video", "name": "Prime Video", "kind": "subscription_streaming"},
+    {"slug": "disney_plus", "name": "Disney+", "kind": "subscription_streaming"},
+    {"slug": "hulu", "name": "Hulu", "kind": "subscription_streaming"},
+    {"slug": "apple_tv", "name": "Apple TV+", "kind": "subscription_streaming"},
+    {"slug": "paramount_plus", "name": "Paramount+", "kind": "subscription_streaming"},
+    {"slug": "peacock", "name": "Peacock", "kind": "subscription_streaming"},
+    {"slug": "max", "name": "HBO Max", "kind": "subscription_streaming"},
+    {"slug": "espn", "name": "ESPN", "kind": "live_tv",
+     "all": {"availability": "no", "notes": "Mostly live sports; episodic scheduling does not apply. Open app or manual only."}}
+  ]
+}

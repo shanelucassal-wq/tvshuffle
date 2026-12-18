@@ -1,0 +1,49 @@
+# TVShuffle Known Limitations
+
+**Status:** Identified in Phase 0 research. Each will be re checked during implementation and testing.
+
+## Platform limitations
+
+1. **Roku cannot launch other apps.** Roku's developer rules prohibit apps from issuing ECP commands, which is the only content launch mechanism. TVShuffle on Roku shows what to watch and records what you watched; you open the provider app yourself.
+2. **Roku cannot play YouTube inside TVShuffle.** YouTube items on Roku are watched in the YouTube channel and confirmed in TVShuffle.
+3. **No automatic return to TVShuffle** on any platform after a provider app plays. The user returns with Back or Home.
+4. **No automatic "next episode" across apps.** A TV night of three different providers requires one handoff per show.
+5. **Roku has no emulator.** Roku development needs a physical Roku in developer mode.
+
+## Provider limitations
+
+6. **No paid streaming service exposes playback status or resume position** to third party apps. TVShuffle never claims exact resume for these; watched state comes from the user's confirmation.
+7. **Deep link formats are unofficial** and can change with any provider app update.
+8. **Provider episode IDs are not available from free metadata.** Episode level links require manual entry; otherwise TVShuffle opens the show or the app.
+9. **YouTube TV** is launch only on Android TV at best; no guide, DVR or recording API was found.
+10. **Regional availability data** (from TMDB with JustWatch attribution) can be stale or incomplete.
+
+## YouTube limitations
+
+11. **No access to YouTube watch history.** TVShuffle only knows about videos watched through TVShuffle or marked watched in it.
+12. **Shorts are detected heuristically** (duration and aspect hints), not by an official flag.
+13. **Daily API quota** (default 10,000 units) limits how often subscriptions can be polled; fine for a household, a real constraint at commercial scale.
+14. **Ads play as normal** in YouTube's player; TVShuffle does not and will not alter them.
+15. **Some videos are not embeddable**; on Android TV these fall back to a handoff to the YouTube app.
+
+## Data limitations
+
+16. **Story chronology and crossover data are curated**, not from any API. Orders are labeled confirmed, likely or estimated.
+17. **Runtimes are approximate**, so schedule end times are estimates.
+
+## Licensing limitations
+
+18. **TMDB and JustWatch data are licensed for non commercial use.** Commercial release requires new agreements (Phase 8).
+19. **Google OAuth app verification** is not needed while the owner is the only test user; distribution to others would require it.
+
+## Phase 1 limitations
+
+* **Backend must be reachable on the home network.** TVs are pointed at the PC's LAN address by hand (no automatic discovery yet). If the PC's IP changes, give it a DHCP reservation in the router.
+* **Plain HTTP on the LAN.** Android allows cleartext traffic for this reason. HTTPS is required before any use outside the home network.
+* **Profile PINs are a convenience lock, not security.** The server checks the PIN on unlock, but any paired device of the same account can call profile APIs directly.
+* **One owner account per server.** Additional household members use profiles, not separate accounts.
+* **Offline caching (Room, WorkManager) is not in the Phase 1 shell**; it arrives with the Phase 2 screens that need it.
+
+## Hosting
+
+* **Xbox developer mode is not a good backend host.** Developer mode runs UWP apps, which are suspended when not in the foreground and have no supported way to run a Python server as a long-lived background service. The home PC (or any always-on PC or mini PC) remains the recommended host. Re-assess only if the owner wants it.

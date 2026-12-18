@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="MainScene" extends="Scene">
+    <script type="text/brightscript" uri="pkg:/components/Branding.brs" />
+    <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
+    <children>
+        <Rectangle id="bg" width="1920" height="1080" color="0x0E0B1FFF" />
+        <Label id="brandName" translation="[96,64]" font="font:LargeBoldSystemFont" />
+        <Label id="brandTagline" translation="[96,124]" font="font:SmallSystemFont" />
+        <Label id="title" translation="[96,240]" width="1700" font="font:MediumBoldSystemFont" />
+        <Label id="body" translation="[96,300]" width="1600" wrap="true" font="font:SmallSystemFont" />
+        <Label id="code" translation="[96,420]" font="font:LargeBoldSystemFont" visible="false" />
+        <LabelList id="menu" translation="[96,520]" itemSize="[700,64]" numRows="8" visible="false" />
+        <Label id="error" translation="[96,980]" width="1700" font="font:SmallSystemFont" color="0xFF6B6BFF" />
+        <Timer id="pollTimer" repeat="true" duration="3" />
+    </children>
+</component>

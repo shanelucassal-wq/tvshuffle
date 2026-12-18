@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phase 1-7: the backend runs on the owner's home PC and may be reached over plain HTTP on the LAN.
+     Tighten to HTTPS-only before any public release (see docs/KNOWN-LIMITATIONS.md). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

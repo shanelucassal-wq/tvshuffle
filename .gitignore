@@ -1,0 +1,28 @@
+# secrets
+.env
+*.env
+!.env.example
+backend/.secret_key
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
+backend/*.db
+backend/*.db-*
+# android
+android-tv/.gradle/
+android-tv/build/
+android-tv/app/build/
+android-tv/local.properties
+android-tv/.idea/
+*.iml
+*.keystore
+*.jks
+# roku
+roku/out/
+*.zip
+# os
+.DS_Store
+Thumbs.db

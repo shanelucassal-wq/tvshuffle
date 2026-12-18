@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block body %}
+{% if msg %}<div class="msg">{{ msg }}</div>{% endif %}
+{% if err %}<div class="err">{{ err }}</div>{% endif %}
+<section>
+  <h2>Pair a TV</h2>
+  <p class="muted">Open {{ brand.name }} on the TV and type the code it shows.</p>
+  <form method="post" action="/admin/pair">
+    <label>Code</label><input class="code" name="code" required maxlength="12" autocomplete="off" autofocus>
+    <label>Name for this TV (optional)</label><input name="name" maxlength="120" placeholder="Living room Roku">
+    <button type="submit">Approve</button>
+  </form>
+  {% if pending %}
+  <p class="muted" style="margin-top:16px">Waiting to be approved:</p>
+  <table>{% for p in pending %}<tr><td><b>{{ p.code }}</b></td><td>{{ p.platform }}</td><td>{{ p.device_info_json.get('model', '') }}</td></tr>{% endfor %}</table>
+  {% endif %}
+</section>
+<section>
+  <h2>Paired devices</h2>
+  {% if devices %}
+  <table><tr><th>Name</th><th>Platform</th><th>Last seen (UTC)</th><th></th></tr>
+  {% for d in devices %}
+    <tr><td>{{ d.name }}</td><td>{{ d.platform }}</td><td>{{ d.last_seen_at.strftime('%Y-%m-%d %H:%M') if d.last_seen_at else 'never' }}</td>
+    <td><form method="post" action="/admin/devices/{{ d.id }}/revoke"><button class="link">Remove</button></form></td></tr>
+  {% endfor %}</table>
+  {% else %}<p class="muted">No TVs paired yet.</p>{% endif %}
+</section>
+<section>
+  <h2>Profiles</h2>
+  <p>{% for p in profiles %}{{ p.name }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+  <p class="muted">Profiles are managed from the TV apps.</p>
+</section>
+<form method="post" action="/admin/logout"><button class="link">Sign out {{ owner.display_name }}</button></form>
+{% endblock %}

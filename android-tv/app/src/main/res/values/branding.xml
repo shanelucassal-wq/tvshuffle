@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- All branding lives here so the product can be renamed without code changes. -->
+<resources>
+    <string name="brand_name">TVShuffle</string>
+    <string name="brand_tagline">Your TV. Your Shows. Your Schedule.</string>
+    <color name="brand_primary">#FF6C4CF1</color>
+    <color name="brand_accent">#FFFFB547</color>
+    <color name="brand_background">#FF0E0B1F</color>
+    <color name="brand_surface">#FF1B1735</color>
+    <color name="brand_text">#FFF5F3FF</color>
+</resources>
