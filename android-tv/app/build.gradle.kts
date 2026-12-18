@@ -18,7 +18,21 @@ android {
         versionName = "0.2.0"
     }
 
+    signingConfigs {
+        // Shared DEBUG key so every build (CI or local) can update the app already on the TV.
+        // Not a secret and not for store releases; a private release key is needed before any publishing.
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
