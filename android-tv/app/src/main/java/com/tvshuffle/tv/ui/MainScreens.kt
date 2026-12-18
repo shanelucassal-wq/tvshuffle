@@ -293,6 +293,7 @@ private fun OverlayDialog(c: MainController, o: Overlay) {
     val focus = remember(o) { FocusRequester() }
     Dialog(onDismissRequest = { c.close() }) {
         DialogBox {
+            if (o !is Overlay.Search) c.message?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 8.dp)) }
             when (o) {
                 is Overlay.Confirm -> {
                     DialogTitle("Did you finish ${o.pending.title}?")
@@ -355,6 +356,7 @@ private fun OverlayDialog(c: MainController, o: Overlay) {
                         Button(onClick = { c.search(q) }) { Text(if (o.busy) "Searching…" else "Search") }
                         OutlinedButton(onClick = { c.close() }) { Text("Done") }
                     }
+                    o.error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 8.dp)) }
                     LazyColumn(Modifier.height(380.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(o.results, key = { it.externalId }) { r ->
                             Row(verticalAlignment = Alignment.CenterVertically) {

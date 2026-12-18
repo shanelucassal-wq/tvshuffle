@@ -29,7 +29,7 @@ sealed interface Overlay {
     data class PickShow(val channel: Channel, val options: List<LibraryEntry>) : Overlay
     data class PickTime(val channel: Channel) : Overlay
     data object NewChannel : Overlay
-    data class Search(val query: String, val results: List<ShowCandidate>, val busy: Boolean = false) : Overlay
+    data class Search(val query: String, val results: List<ShowCandidate>, val busy: Boolean = false, val error: String? = null) : Overlay
 }
 
 /** Holds the main screens' state. All decisions about what plays next come from the backend. */
@@ -105,10 +105,17 @@ class MainController(private val api: TvShuffleApi, private val scope: Coroutine
     // ---------- shows ----------
     fun openSearch() { overlay = Overlay.Search("", emptyList()) }
 
-    fun search(q: String) = launchSafe {
-        if (q.isBlank()) return@launchSafe
+    fun search(q: String) = scope.launch {
+        if (q.isBlank()) return@launch
         overlay = Overlay.Search(q, emptyList(), busy = true)
-        overlay = Overlay.Search(q, api.search(q).results)
+        overlay = try {
+            val r = api.search(q).results
+            Overlay.Search(q, r, error = if (r.isEmpty()) "No shows found for \"$q\"." else null)
+        } catch (e: ApiException) {
+            Overlay.Search(q, emptyList(), error = e.message)
+        } catch (e: Exception) {
+            Overlay.Search(q, emptyList(), error = "Can't reach the TVShuffle server. Is it running on your PC?")
+        }
     }
 
     fun addShow(c: ShowCandidate) = launchSafe {
