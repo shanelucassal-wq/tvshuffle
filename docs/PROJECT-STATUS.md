@@ -1,7 +1,19 @@
 # TVShuffle Project Status
 
 **Last updated:** 2026-12-18
-**Current phase:** Phase 1 (shared foundation) complete on 2026-12-18. M1 exit criterion met: both TV platforms pair against the backend on the owner's LAN, and CI runs backend tests. Waiting for owner go-ahead on Phase 2.
+**Current phase:** Phase 2 (programming engine) built on 2026-12-18; waiting for the owner's device test. Phase 1 complete on 2026-12-18.
+
+## Phase 2 (built, automated tests passing, not yet tested on the owner's TVs)
+
+* My Shows: search and import shows from TVmaze (free, no key, CC BY-SA attribution shown), episodes with watched status, provider suggestion from the show's network (user can change), remove.
+* Viewing history: mark watched / skipped / unwatched, "watched up to here", history list.
+* Channels: create, rename, delete; add, remove, reorder and pause shows; jump a show to a specific episode (manual override).
+* Scheduling engine: nightly, weekly (chosen days) and continuous schedules; round-robin, block and fill-to-duration rotation; runtime-based slot times with transition padding; 7-day materialized lineup; tonight's running block never shifts; missed nights replay; skip advances only that show and recalculates; pause/resume.
+* Playback hand-off: Android opens the provider's TV app (package names unverified until Phase 5) or shows instructions; Roku always shows instructions (policy). "Did you finish?" after every hand-off; only "Yes" marks an episode watched.
+* Home (now, up next, channels, pending confirmation) and two-day guide.
+* Android TV app: Home, My Shows (search/add/service/remove), My Channels (create/add show/start time/remove/delete), Schedule.
+* Roku app: the same four screens using Roku dialogs and lists; remembers the last profile.
+* 39 backend tests, including the spec's three-night example. **TVmaze calls are tested against a recorded-format fake only; the live service is first exercised on the owner's PC.**
 
 ## Owner decisions (2026-12-18)
 

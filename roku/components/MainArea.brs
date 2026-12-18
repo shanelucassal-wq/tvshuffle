@@ -1,0 +1,507 @@
+' Main screens after a profile is chosen: Home, My Shows, My Channels, Schedule.
+' Roku can't open other apps (Roku policy), so every "Watch" shows which app, show, season and
+' episode to play, and TVShuffle asks "Did you finish?" the next time it opens.
+
+sub initMain()
+    m.nav = m.top.findNode("nav")
+    m.nav.color = m.brand.text
+    m.nav.focusedColor = m.brand.background
+    m.nav.observeField("itemSelected", "onNavSelected")
+    m.header = m.top.findNode("header")
+    m.header.color = m.brand.text
+    m.subheader = m.top.findNode("subheader")
+    m.subheader.color = m.brand.muted
+    m.list = m.top.findNode("list")
+    m.list.color = m.brand.text
+    m.list.focusedColor = m.brand.background
+    m.list.observeField("itemSelected", "onListSelected")
+    m.rows = []
+    m.backStack = []
+    m.tab = "home"
+    m.askedSession = ""
+end sub
+
+sub hideMain()
+    if m.nav = invalid then return
+    m.mainActive = false
+    m.nav.visible = false
+    m.header.visible = false
+    m.subheader.visible = false
+    m.list.visible = false
+end sub
+
+sub startMain()
+    m.mainActive = true
+    m.nav.visible = true
+    m.header.visible = true
+    m.subheader.visible = true
+    m.list.visible = true
+    content = CreateObject("roSGNode", "ContentNode")
+    for each label in ["Home", "My Shows", "My Channels", "Schedule", "Switch profile"]
+        content.CreateChild("ContentNode").title = label
+    end for
+    m.nav.content = content
+    openTab("home")
+end sub
+
+' ---------- list helpers ----------
+sub setRows(rows as Object)
+    m.rows = rows
+    content = CreateObject("roSGNode", "ContentNode")
+    for each r in rows
+        content.CreateChild("ContentNode").title = r.label
+    end for
+    m.list.content = content
+    if rows.Count() > 0 then
+        m.list.jumpToItem = 0
+        m.list.setFocus(true)
+    else
+        m.nav.setFocus(true)
+    end if
+end sub
+
+sub setHeader(title as String, sub_ as String)
+    m.header.text = title
+    m.subheader.text = sub_
+    m.error.text = ""
+end sub
+
+function mainKey(key as String) as Boolean
+    if key = "left" and m.list.hasFocus() then
+        m.nav.setFocus(true)
+        return true
+    else if key = "right" and m.nav.hasFocus() and m.rows.Count() > 0 then
+        m.list.setFocus(true)
+        return true
+    else if key = "back" and m.backStack.Count() > 0 then
+        prev = m.backStack.Pop()
+        openTab(prev)
+        return true
+    end if
+    return false
+end function
+
+sub onNavSelected()
+    tabs = ["home", "shows", "channels", "schedule", "profiles"]
+    t = tabs[m.nav.itemSelected]
+    m.backStack = []
+    if t = "profiles" then
+        m.chosen = invalid
+        m.reg.Delete("profile_id")
+        m.reg.Flush()
+        hideMain()
+        loadMe()
+    else
+        openTab(t)
+    end if
+end sub
+
+sub openTab(t as String)
+    m.tab = t
+    if t = "home" then
+        setHeader("Home", "Loading…")
+        api("GET", "/home", invalid, "onHome")
+    else if t = "shows" then
+        setHeader("My Shows", "Loading…")
+        api("GET", "/library", invalid, "onLibrary")
+    else if t = "channels" then
+        setHeader("My Channels", "Loading…")
+        api("GET", "/channels", invalid, "onChannels")
+    else if t = "schedule" then
+        setHeader("Schedule", "Loading…")
+        now = CreateObject("roDateTime")
+        later = CreateObject("roDateTime")
+        later.FromSeconds(now.AsSeconds() + 2 * 86400)
+        api("GET", "/guide?from=" + now.ToISOString() + "&to=" + later.ToISOString(), invalid, "onGuide")
+    end if
+end sub
+
+function failed(r as Object) as Boolean
+    if r.ok then return false
+    m.error.text = r.errorMessage
+    m.subheader.text = ""
+    return true
+end function
+
+' ---------- time ----------
+function fmtTime(iso as Dynamic) as String
+    if iso = invalid then return ""
+    dt = CreateObject("roDateTime")
+    dt.FromISO8601String(iso)
+    dt.ToLocalTime()
+    today = CreateObject("roDateTime")
+    today.ToLocalTime()
+    h = dt.GetHours()
+    mins = dt.GetMinutes()
+    suffix = "AM"
+    if h >= 12 then suffix = "PM"
+    h12 = h mod 12
+    if h12 = 0 then h12 = 12
+    mm = mins.ToStr()
+    if mins < 10 then mm = "0" + mm
+    if dt.GetDayOfMonth() = today.GetDayOfMonth() and dt.GetMonth() = today.GetMonth() then
+        day = "Today"
+    else
+        day = Left(dt.GetWeekday(), 3)
+    end if
+    return day + " " + h12.ToStr() + ":" + mm + " " + suffix
+end function
+
+function fmt24(hhmm as String) as String
+    h = Val(Left(hhmm, 2))
+    mm = Right(hhmm, 2)
+    suffix = "AM"
+    if h >= 12 then suffix = "PM"
+    h12 = h mod 12
+    if h12 = 0 then h12 = 12
+    return h12.ToStr() + ":" + mm + " " + suffix
+end function
+
+function epLabel(item as Object) as String
+    if item.episode <> invalid then
+        return item.show + " S" + item.season.ToStr() + "E" + item.episode.ToStr()
+    end if
+    return item.show + " S" + item.season.ToStr() + " special"
+end function
+
+function briefLabel(ep as Dynamic) as String
+    if ep = invalid then return "all caught up"
+    if ep.episode <> invalid then return "S" + ep.season.ToStr() + "E" + ep.episode.ToStr()
+    return "S" + ep.season.ToStr() + " special"
+end function
+
+function slotRow(s as Object) as Object
+    label = fmtTime(s.starts_at) + "  ·  " + epLabel(s.item)
+    if s.item.provider_name <> invalid then label = label + "  ·  " + s.item.provider_name
+    return { label: label, action: "slot", slot: s }
+end function
+
+' ---------- home ----------
+sub onHome(event as Object)
+    r = event.getData()
+    if failed(r) then return
+    h = r.data
+    rows = []
+    if h.now <> invalid then
+        setHeader("Now: " + epLabel(h.now.item), h.now.channel + "  ·  " + fmtTime(h.now.starts_at) + "  ·  Select a show to watch or skip it")
+        rows.Push(slotRow(h.now))
+    else
+        setHeader("Home", "Nothing scheduled yet. Add shows in My Shows, then make a channel in My Channels.")
+    end if
+    for each s in h.up_next
+        rows.Push(slotRow(s))
+    end for
+    setRows(rows)
+    if h.pending_confirmation <> invalid and h.pending_confirmation.session_id <> m.askedSession then
+        askFinished(h.pending_confirmation)
+    end if
+end sub
+
+sub askFinished(p as Object)
+    m.pending = p
+    m.askedSession = p.session_id
+    showDialog("Did you finish " + p.title + "?", ["TVShuffle can't see what you watch in other apps, so please tell it."], ["Yes, watched it", "Not finished", "Didn't watch", "Ask later"], "onFinishedAnswer")
+end sub
+
+sub onFinishedAnswer()
+    i = m.top.dialog.buttonSelected
+    closeDialog()
+    outcomes = ["completed", "partial", "abandoned"]
+    if i < 3 then api("POST", "/playback/sessions/" + m.pending.session_id + "/outcome", { outcome: outcomes[i] }, "onOutcomeSaved")
+end sub
+
+sub onOutcomeSaved(event as Object)
+    openTab(m.tab)
+end sub
+
+' ---------- dialogs ----------
+sub showDialog(title as String, message as Object, buttons as Object, callback as String)
+    dlg = CreateObject("roSGNode", "StandardMessageDialog")
+    dlg.title = title
+    dlg.message = message
+    dlg.buttons = buttons
+    dlg.observeField("buttonSelected", callback)
+    m.top.dialog = dlg
+end sub
+
+sub closeDialog()
+    if m.top.dialog <> invalid then m.top.dialog.close = true
+    m.top.dialog = invalid
+    m.list.setFocus(true)
+end sub
+
+' ---------- list selection ----------
+sub onListSelected()
+    row = m.rows[m.list.itemSelected]
+    if row = invalid then return
+    a = row.action
+    if a = "slot" then
+        m.sel = row.slot
+        showDialog(epLabel(row.slot.item), [fmtTime(row.slot.starts_at) + " on " + row.slot.channel], ["Watch now", "Skip this episode", "Cancel"], "onSlotAction")
+    else if a = "addShow" then
+        openKeyboard("Search for a show", "", "onSearchKeyboard")
+    else if a = "result" then
+        m.sel = row.result
+        api("POST", "/library", { show_external: { source: "tvmaze", id: row.result.external_id } }, "onShowAdded")
+    else if a = "show" then
+        m.sel = row.entry
+        showDialog(row.entry.show.title, ["Next: " + briefLabel(row.entry.next_episode)], ["Change streaming service", "Remove from My Shows", "Cancel"], "onShowAction")
+    else if a = "provider" then
+        api("PATCH", "/library/" + m.sel.id, { preferred_provider: row.slug }, "onProviderSet")
+    else if a = "newChannel" then
+        openKeyboard("Channel name", "My Evening Channel", "onChannelNameKeyboard")
+    else if a = "channel" then
+        showChannel(row.channel)
+    else if a = "channelAddShow" then
+        m.backStack.Push("channels")
+        api("GET", "/library", invalid, "onPickShowForChannel")
+    else if a = "pickShow" then
+        api("POST", "/channels/" + m.channel.id + "/items", { source_id: row.showId }, "onChannelChanged")
+    else if a = "channelTime" then
+        rows = []
+        for each t in ["17:00", "17:30", "18:00", "18:30", "19:00", "19:30", "20:00", "20:30", "21:00", "21:30", "22:00", "22:30", "23:00"]
+            rows.Push({ label: fmt24(t), action: "setTime", time: t })
+        end for
+        m.backStack.Push("channels")
+        setHeader("Start time for " + m.channel.name, "Every night at the time you pick")
+        setRows(rows)
+    else if a = "setTime" then
+        if m.channel.schedules.Count() > 0 then api("PATCH", "/schedules/" + m.channel.schedules[0].id, { start_time_local: row.time }, "onTimeSet")
+    else if a = "removeItem" then
+        api("DELETE", "/channels/" + m.channel.id + "/items/" + row.itemId, invalid, "onChannelChanged")
+    else if a = "deleteChannel" then
+        api("DELETE", "/channels/" + m.channel.id, invalid, "onChannelDeleted")
+    end if
+end sub
+
+' ---------- watching ----------
+sub onSlotAction()
+    i = m.top.dialog.buttonSelected
+    closeDialog()
+    if i = 0 then
+        api("GET", "/playback/resolve?item_type=episode&item_id=" + m.sel.item.id + "&platform=roku", invalid, "onResolved")
+    else if i = 1 then
+        api("POST", "/slots/" + m.sel.id + "/skip", {}, "onSkipped")
+    end if
+end sub
+
+sub onResolved(event as Object)
+    r = event.getData()
+    if failed(r) then return
+    m.plan = r.data
+    api("POST", "/playback/sessions", { item_type: "episode", item_id: m.sel.item.id, slot_id: m.sel.id, plan_type: "manual" }, "onSessionStarted")
+end sub
+
+sub onSessionStarted(event as Object)
+    r = event.getData()
+    if failed(r) then return
+    text = epLabel(m.sel.item)
+    for each p in m.plan.plans
+        if p.type = "manual" and p.instructions <> invalid then text = p.instructions.text
+    end for
+    m.askedSession = r.data.session_id
+    showDialog("Watch " + epLabel(m.sel.item), [text, "", "When you come back to TVShuffle, it will ask if you finished."], ["OK"], "onManualOk")
+end sub
+
+sub onManualOk()
+    closeDialog()
+end sub
+
+sub onSkipped(event as Object)
+    if failed(event.getData()) then return
+    openTab(m.tab)
+end sub
+
+' ---------- My Shows ----------
+sub onLibrary(event as Object)
+    r = event.getData()
+    if failed(r) then return
+    setHeader("My Shows", "Show data from TVmaze (tvmaze.com), CC BY-SA 4.0")
+    rows = [{ label: "+ Add a show", action: "addShow" }]
+    for each e in r.data
+        label = e.show.title + "  ·  Next: " + briefLabel(e.next_episode)
+        if e.preferred_provider <> invalid then label = label + "  ·  " + e.preferred_provider
+        rows.Push({ label: label, action: "show", entry: e })
+    end for
+    setRows(rows)
+end sub
+
+sub openKeyboard(title as String, text as String, callback as String)
+    dlg = CreateObject("roSGNode", "StandardKeyboardDialog")
+    dlg.title = title
+    dlg.text = text
+    dlg.buttons = ["OK", "Cancel"]
+    dlg.observeField("buttonSelected", callback)
+    m.top.dialog = dlg
+end sub
+
+sub onSearchKeyboard()
+    dlg = m.top.dialog
+    q = dlg.text
+    ok = dlg.buttonSelected = 0
+    closeDialog()
+    if ok and q.Trim() <> "" then
+        setHeader("Searching for " + q + "…", "")
+        api("GET", "/catalog/search?q=" + CreateObject("roUrlTransfer").Escape(q), invalid, "onSearchResults")
+    end if
+end sub
+
+sub onSearchResults(event as Object)
+    r = event.getData()
+    if failed(r) then return
+    m.backStack.Push("shows")
+    setHeader("Results", "Select a show to add it. Press Back when you're done.")
+    rows = []
+    for each c in r.data.results
+        label = c.title
+        if c.year_start <> invalid then label = label + " (" + c.year_start.ToStr() + ")"
+        if c.network <> invalid then label = label + "  ·  " + c.network
+        if c.in_library then label = label + "  (added)"
+        rows.Push({ label: label, action: "result", result: c })
+    end for
+    setRows(rows)
+end sub
+
+sub onShowAdded(event as Object)
+    r = event.getData()
+    if failed(r) then return
+    m.subheader.text = "Added " + r.data.show.title
+end sub
+
+sub onShowAction()
+    i = m.top.dialog.buttonSelected
+    closeDialog()
+    if i = 0 then
+        api("GET", "/providers?platform=roku", invalid, "onProviders")
+    else if i = 1 then
+        api("DELETE", "/library/" + m.sel.id, invalid, "onSkipped")
+    end if
+end sub
+
+sub onProviders(event as Object)
+    r = event.getData()
+    if failed(r) then return
+    m.backStack.Push("shows")
+    setHeader("Where do you watch " + m.sel.show.title + "?", "")
+    rows = []
+    for each p in r.data
+        rows.Push({ label: p.name, action: "provider", slug: p.slug })
+    end for
+    setRows(rows)
+end sub
+
+sub onProviderSet(event as Object)
+    if failed(event.getData()) then return
+    m.backStack = []
+    openTab("shows")
+end sub
+
+' ---------- My Channels ----------
+sub onChannels(event as Object)
+    r = event.getData()
+    if failed(r) then return
+    m.channels = r.data
+    setHeader("My Channels", "Each channel plays its shows in turn, every night at its start time")
+    rows = [{ label: "+ New channel", action: "newChannel" }]
+    for each c in r.data
+        label = c.name + "  ·  " + c.items.Count().ToStr() + " shows"
+        if c.schedules.Count() > 0 then label = label + "  ·  " + fmt24(c.schedules[0].start_time_local)
+        rows.Push({ label: label, action: "channel", channel: c })
+    end for
+    if m.channel <> invalid and m.reopenChannel = true then
+        m.reopenChannel = false
+        for each c in r.data
+            if c.id = m.channel.id then
+                showChannel(c)
+                return
+            end if
+        end for
+    end if
+    setRows(rows)
+end sub
+
+sub showChannel(c as Object)
+    m.channel = c
+    m.backStack = ["channels"]
+    when = "No schedule"
+    if c.schedules.Count() > 0 then when = "Every night at " + fmt24(c.schedules[0].start_time_local)
+    setHeader(c.name, when)
+    rows = [{ label: "+ Add a show", action: "channelAddShow" }, { label: "Start time: " + when, action: "channelTime" }]
+    for each it in c.items
+        nxt = briefLabel(it.next_episode)
+        if it.finished then nxt = "finished"
+        rows.Push({ label: "Remove: " + it.title + "  (next " + nxt + ")", action: "removeItem", itemId: it.id })
+    end for
+    rows.Push({ label: "Delete this channel", action: "deleteChannel" })
+    setRows(rows)
+end sub
+
+sub onChannelNameKeyboard()
+    dlg = m.top.dialog
+    name = dlg.text
+    ok = dlg.buttonSelected = 0
+    closeDialog()
+    if ok then
+        if name.Trim() = "" then name = "My Channel"
+        api("POST", "/channels", { name: name, schedule: { kind: "nightly", start_time_local: "20:00" } }, "onChannelCreated")
+    end if
+end sub
+
+sub onChannelCreated(event as Object)
+    r = event.getData()
+    if failed(r) then return
+    showChannel(r.data)
+end sub
+
+sub onPickShowForChannel(event as Object)
+    r = event.getData()
+    if failed(r) then return
+    inChannel = {}
+    for each it in m.channel.items
+        inChannel[it.source_id] = true
+    end for
+    rows = []
+    for each e in r.data
+        if not inChannel.DoesExist(e.show.id) then rows.Push({ label: e.show.title, action: "pickShow", showId: e.show.id })
+    end for
+    if rows.Count() = 0 then
+        setHeader("Add a show to " + m.channel.name, "All your shows are already here. Add more in My Shows.")
+    else
+        setHeader("Add a show to " + m.channel.name, "")
+    end if
+    setRows(rows)
+end sub
+
+sub onChannelChanged(event as Object)
+    r = event.getData()
+    if failed(r) then return
+    showChannel(r.data)
+end sub
+
+sub onTimeSet(event as Object)
+    if failed(event.getData()) then return
+    m.reopenChannel = true
+    api("GET", "/channels", invalid, "onChannels")
+end sub
+
+sub onChannelDeleted(event as Object)
+    if failed(event.getData()) then return
+    m.channel = invalid
+    m.backStack = []
+    openTab("channels")
+end sub
+
+' ---------- Schedule ----------
+sub onGuide(event as Object)
+    r = event.getData()
+    if failed(r) then return
+    setHeader("Schedule", "The next two days")
+    rows = []
+    for each s in r.data.slots
+        row = slotRow(s)
+        row.label = row.label + "  ·  " + s.channel
+        if s.state <> "planned" then row.label = row.label + "  (" + s.state + ")"
+        rows.Push(row)
+    end for
+    setRows(rows)
+end sub

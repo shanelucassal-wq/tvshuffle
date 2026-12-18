@@ -2,6 +2,7 @@
 <component name="MainScene" extends="Scene">
     <script type="text/brightscript" uri="pkg:/components/Branding.brs" />
     <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
+    <script type="text/brightscript" uri="pkg:/components/MainArea.brs" />
     <children>
         <Rectangle id="bg" width="1920" height="1080" color="0x0E0B1FFF" />
         <Label id="brandName" translation="[96,64]" font="font:LargeBoldSystemFont" />
@@ -10,6 +11,11 @@
         <Label id="body" translation="[96,300]" width="1600" wrap="true" font="font:SmallSystemFont" />
         <Label id="code" translation="[96,420]" font="font:LargeBoldSystemFont" visible="false" />
         <LabelList id="menu" translation="[96,520]" itemSize="[700,64]" numRows="8" visible="false" />
+        <!-- Main area (after a profile is chosen) -->
+        <LabelList id="nav" translation="[96,240]" itemSize="[360,64]" numRows="6" visible="false" />
+        <Label id="header" translation="[520,180]" width="1300" font="font:MediumBoldSystemFont" visible="false" />
+        <Label id="subheader" translation="[520,232]" width="1300" font="font:SmallSystemFont" visible="false" />
+        <LabelList id="list" translation="[520,290]" itemSize="[1300,60]" numRows="11" visible="false" />
         <Label id="error" translation="[96,980]" width="1700" font="font:SmallSystemFont" color="0xFF6B6BFF" />
         <Timer id="pollTimer" repeat="true" duration="3" />
     </children>

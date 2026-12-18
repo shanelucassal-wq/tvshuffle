@@ -4,6 +4,11 @@ All notable changes to TVShuffle are recorded here.
 
 ## [Unreleased]
 
+### 2026-12-18: Phase 2 programming engine (v0.2.0)
+* Backend: migration 0002 (shows, seasons, episodes, library entries, channels, channel items, cursors, schedules, schedule items, viewing history, playback sessions); TVmaze importer; library, history, channel, schedule, guide, home, slot-skip and playback endpoints; Android app package data for 11 providers (unverified).
+* Android TV and Roku apps: Home, My Shows, My Channels, Schedule; app hand-off (Android) or instructions (Roku); "Did you finish?" prompt.
+* Android minSdk raised to 26 (Android 8.0) for java.time.
+
 ### 2026-12-18: Phase 1 device test passed
 * Backend running on the owner's Windows PC; Roku TV (TCL 43S310R) and TVision Android TV box both paired and show profiles.
 * Added `scripts/run-backend.bat` (Command Prompt) and documented the Windows Firewall python.exe block-rule fix.

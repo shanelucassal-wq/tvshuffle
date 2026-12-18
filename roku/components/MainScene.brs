@@ -30,6 +30,8 @@ sub init()
     m.token = m.reg.Read("device_token")
     m.menuActions = []
     m.tasks = {}
+    m.mainActive = false
+    initMain()
 
     if m.server = "" then
         showServerSetup("")
@@ -42,6 +44,9 @@ end sub
 
 ' ---------- helpers ----------
 sub setScreen(title as String, body as String)
+    hideMain()
+    m.title.visible = true
+    m.body.visible = true
     m.title.text = title
     m.body.text = body
     m.error.text = ""
@@ -65,6 +70,7 @@ end sub
 sub api(method as String, path as String, body as Dynamic, callback as String, extraHeaders = invalid as Dynamic)
     headers = {}
     if m.token <> "" then headers["Authorization"] = "Bearer " + m.token
+    if m.chosen <> invalid then headers["X-Profile-Id"] = m.chosen.id
     if extraHeaders <> invalid then headers.Append(extraHeaders)
     task = CreateObject("roSGNode", "ApiTask")
     task.request = { method: method, url: m.server + "/v1" + path, body: body, headers: headers }
@@ -130,7 +136,7 @@ end sub
 sub startPairing()
     m.token = ""
     info = CreateObject("roDeviceInfo")
-    body = { platform: "roku", model: info.GetModelDisplayName(), os_version: "Roku OS " + info.GetOSVersion().major + "." + info.GetOSVersion().minor, app_version: "0.1.0" }
+    body = { platform: "roku", model: info.GetModelDisplayName(), os_version: "Roku OS " + info.GetOSVersion().major + "." + info.GetOSVersion().minor, app_version: "0.2.0" }
     setScreen("Pair this TV", "Requesting a code…")
     api("POST", "/devices/pair/start", body, "onPairStarted")
 end sub
@@ -180,6 +186,14 @@ sub onMe(event as Object)
     r = event.getData()
     if r.ok then
         m.me = r.data
+        last = m.reg.Read("profile_id")
+        for each p in m.me.profiles
+            if p.id = last and not p.has_pin then
+                m.chosen = p
+                showHome()
+                return
+            end if
+        end for
         showProfiles()
     else if r.status = 401 then
         m.reg.Delete("device_token")
@@ -238,12 +252,14 @@ sub onUnlock(event as Object)
     end if
 end sub
 
-' ---------- home (placeholder until Phase 2) ----------
+' ---------- home ----------
 sub showHome()
-    deviceName = "this TV"
-    if m.me.device.name <> invalid then deviceName = m.me.device.name
-    setScreen("Hi, " + m.chosen.name, "Connected as " + deviceName + ". Your channels, shows and schedule arrive in the next phase.")
-    showMenu(["Home", "My Channels", "My Shows", "Franchises", "YouTube", "Schedule", "History", "Settings", "Switch profile"], ["noop", "noop", "noop", "noop", "noop", "noop", "noop", "noop", "switchProfile"])
+    m.reg.Write("profile_id", m.chosen.id)
+    m.reg.Flush()
+    setScreen("", "")
+    m.title.visible = false
+    m.body.visible = false
+    startMain()
 end sub
 
 ' ---------- input ----------
@@ -261,5 +277,7 @@ sub onMenuSelected()
 end sub
 
 function onKeyEvent(key as String, press as Boolean) as Boolean
+    if not press then return false
+    if m.mainActive = true then return mainKey(key)
     return false
 end function

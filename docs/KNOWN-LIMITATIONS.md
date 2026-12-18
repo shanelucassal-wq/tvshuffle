@@ -50,3 +50,12 @@
 ## Hosting
 
 * **Xbox developer mode is not a good backend host (assessment, not tested).** Developer mode runs UWP apps, which are suspended when not in the foreground and have no supported way to run a Python server as a long-lived background service. The home PC (or any always-on PC or mini PC) remains the recommended host. Re-assess only if the owner wants it.
+
+## Phase 2 limitations
+
+* **Opening an app is not playing an episode.** On Android TV, TVShuffle opens the streaming app's home screen; you pick the episode. Episode-level deep links are Phase 5 work and depend on each provider.
+* **Streaming app package names are unverified** until tested on the owner's devices; if an app isn't found, TVShuffle falls back to instructions.
+* **Show metadata comes from TVmaze.** Coverage of US TV is very good, but episode runtimes are sometimes missing (TVShuffle then assumes the show's average, or 30 minutes).
+* **"Which service has this show" is a guess** from the show's network (e.g. CBS shows suggest Paramount+). Always check it in My Shows.
+* **Story and franchise order** are accepted settings but behave like broadcast order until Phase 4.
+* **Start times are picked from a fixed list** (5:00 PM to 11:00 PM, every half hour) in the TV apps; any time can be set through the API.
