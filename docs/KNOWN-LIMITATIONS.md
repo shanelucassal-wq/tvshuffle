@@ -44,6 +44,9 @@
 * **One owner account per server.** Additional household members use profiles, not separate accounts.
 * **Offline caching (Room, WorkManager) is not in the Phase 1 shell**; it arrives with the Phase 2 screens that need it.
 
+* **Windows Firewall can silently block TVs.** If you click Cancel on Windows' first firewall prompt for Python, Windows saves *block* rules for python.exe, which override an allow rule for port 8000. Fix (administrator Command Prompt): `netsh advfirewall firewall delete rule name="python.exe"` then `netsh advfirewall firewall add rule name="TVShuffle" dir=in action=allow protocol=TCP localport=8000`. Found during the owner's first device test, 2026-12-18.
+* **Tailscale on the server PC** did not interfere with LAN access in the owner's setup.
+
 ## Hosting
 
 * **Xbox developer mode is not a good backend host (assessment, not tested).** Developer mode runs UWP apps, which are suspended when not in the foreground and have no supported way to run a Python server as a long-lived background service. The home PC (or any always-on PC or mini PC) remains the recommended host. Re-assess only if the owner wants it.

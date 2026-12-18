@@ -26,13 +26,13 @@
 ## Partially completed
 
 * Android TV / Google TV app shell: server address entry, pairing screen, profile picker with PIN, placeholder home with the 8-section navigation. Debug APK builds and its 4 unit tests pass in GitHub Actions; **not yet run on a TV**.
-* Roku channel shell: same flow (server entry via keyboard dialog, pairing, profiles with PIN pad, placeholder home). Passes BrighterScript validation and packages; **not yet run on a Roku**.
+* Roku channel shell: same flow (server entry via keyboard dialog, pairing, profiles with PIN pad, placeholder home). **Installed and paired on the owner's Roku (192.168.12.81) on 2026-12-18**, against the backend running on the owner's Windows PC.
 
 ## Untested
 
 * Both TV apps on real devices (needs the owner's TVs).
 * All provider deep links (Phase 5).
-* Backend running on the owner's Windows PC (scripts provided: `scripts/run-backend.ps1`).
+* Backend on the owner's Windows PC: **working** via `scripts/run-backend.bat` (Python 3.15, 64-bit) after removing a Windows Firewall block rule for python.exe.
 
 ## Known limitations
 
