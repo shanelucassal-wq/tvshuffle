@@ -11,8 +11,9 @@ if not exist ".venv\Scripts\python.exe" (
     echo First run: setting up Python environment. This takes a minute...
     %PY% -m venv .venv || goto :nopython
     ".venv\Scripts\python.exe" -m pip install --quiet --upgrade pip
-    ".venv\Scripts\python.exe" -m pip install --quiet -e . || goto :failed
 )
+echo Checking TVShuffle's components are up to date...
+".venv\Scripts\python.exe" -m pip install --quiet --disable-pip-version-check -e . || goto :failed
 
 echo.
 echo TVShuffle server starting.
