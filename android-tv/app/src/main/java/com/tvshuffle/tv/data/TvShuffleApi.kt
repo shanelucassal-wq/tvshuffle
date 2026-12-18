@@ -17,6 +17,7 @@ class ApiException(val status: Int, val code: String, message: String) : Excepti
 class TvShuffleApi(
     baseUrl: String,
     private val token: String? = null,
+    private val profileId: String? = null,
     private val client: OkHttpClient = defaultClient,
 ) {
     private val base = baseUrl.trimEnd('/') + "/v1"
@@ -30,6 +31,52 @@ class TvShuffleApi(
         post<PinRequest, kotlinx.serialization.json.JsonObject>("/profiles/$profileId/unlock", PinRequest(pin))
     }
 
+    // ---------- Phase 2 ----------
+    suspend fun home(): Home = get("/home")
+    suspend fun guide(fromIso: String, toIso: String): Guide =
+        get("/guide?from=${enc(fromIso)}&to=${enc(toIso)}")
+    suspend fun search(q: String): CatalogSearch = get("/catalog/search?q=${enc(q)}")
+    suspend fun library(): List<LibraryEntry> = get("/library")
+    suspend fun addShow(externalId: Int, provider: String?): LibraryEntry =
+        post("/library", LibraryAdd(ShowRef(id = externalId), provider))
+    suspend fun setProvider(entryId: String, provider: String): LibraryEntry =
+        send("PATCH", "/library/$entryId", LibraryUpdate(provider))
+    suspend fun removeShow(entryId: String) { sendNoContent("DELETE", "/library/$entryId") }
+    suspend fun providers(platform: String): List<ProviderInfo> = get("/providers?platform=$platform")
+    suspend fun channels(): List<Channel> = get("/channels")
+    suspend fun createChannel(name: String, startTime: String): Channel =
+        post("/channels", ChannelIn(name = name, schedule = ScheduleIn(startTimeLocal = startTime)))
+    suspend fun deleteChannel(id: String) { sendNoContent("DELETE", "/channels/$id") }
+    suspend fun addToChannel(channelId: String, showId: String): Channel =
+        post("/channels/$channelId/items", ChannelItemIn(showId))
+    suspend fun removeFromChannel(channelId: String, itemId: String): Channel =
+        send<Unit?, Channel>("DELETE", "/channels/$channelId/items/$itemId", null)
+    suspend fun setStartTime(scheduleId: String, time: String): ScheduleOut =
+        send("PATCH", "/schedules/$scheduleId", ScheduleUpdate(time))
+    suspend fun skipSlot(slotId: String): Guide = post("/slots/$slotId/skip", emptyMap<String, String>())
+    suspend fun resolve(itemId: String, platform: String): PlaybackResolve =
+        get("/playback/resolve?item_type=episode&item_id=$itemId&platform=$platform")
+    suspend fun startSession(body: SessionStart): SessionOut = post("/playback/sessions", body)
+    suspend fun outcome(sessionId: String, outcome: String) {
+        sendNoContent("POST", "/playback/sessions/$sessionId/outcome", SessionOutcome(outcome))
+    }
+
+    private fun enc(v: String): String = java.net.URLEncoder.encode(v, "UTF-8")
+
+    private suspend inline fun <reified B, reified T> send(method: String, path: String, body: B): T {
+        val rb = if (body == null) null else json.encodeToString(body).toRequestBody(JSON)
+        return execute(builder(path).method(method, rb ?: if (method == "DELETE") null else "{}".toRequestBody(JSON)).build())
+    }
+
+    private suspend inline fun <reified B> sendNoContent(method: String, path: String, body: B) {
+        val rb = if (body == null) null else json.encodeToString(body).toRequestBody(JSON)
+        executeRaw(builder(path).method(method, rb).build())
+    }
+
+    private suspend fun sendNoContent(method: String, path: String) {
+        executeRaw(builder(path).method(method, null).build())
+    }
+
     private suspend inline fun <reified T> get(path: String, headers: Map<String, String> = emptyMap()): T =
         execute(builder(path, headers).get().build())
 
@@ -39,23 +86,27 @@ class TvShuffleApi(
     private fun builder(path: String, headers: Map<String, String> = emptyMap()): Request.Builder {
         val b = Request.Builder().url(base + path).header("X-Client", CLIENT_ID)
         token?.let { b.header("Authorization", "Bearer $it") }
+        profileId?.let { b.header("X-Profile-Id", it) }
         headers.forEach { (k, v) -> b.header(k, v) }
         return b
     }
 
-    private suspend inline fun <reified T> execute(request: Request): T = withContext(Dispatchers.IO) {
+    private suspend inline fun <reified T> execute(request: Request): T =
+        json.decodeFromString<T>(executeRaw(request))
+
+    private suspend fun executeRaw(request: Request): String = withContext(Dispatchers.IO) {
         client.newCall(request).execute().use { resp ->
             val text = resp.body?.string().orEmpty()
             if (!resp.isSuccessful) {
                 val err = runCatching { json.decodeFromString<ApiErrorBody>(text).error }.getOrNull()
                 throw ApiException(resp.code, err?.code ?: "http_${resp.code}", err?.message ?: "Request failed (${resp.code})")
             }
-            json.decodeFromString<T>(text)
+            text
         }
     }
 
     companion object {
-        const val CLIENT_ID = "android_tv/0.1.0"
+        const val CLIENT_ID = "android_tv/0.2.0"
         private val JSON = "application/json".toMediaType()
         val json = Json { ignoreUnknownKeys = true; explicitNulls = false; encodeDefaults = true }
         private val defaultClient = OkHttpClient.Builder()

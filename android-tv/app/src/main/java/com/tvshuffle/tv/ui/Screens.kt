@@ -56,7 +56,7 @@ fun App(vm: AppViewModel) {
             is Screen.Pairing -> PairingScreen(s, vm::changeServer)
             is Screen.ProfilePicker -> ProfilePickerScreen(s.me, s.error) { vm.chooseProfile(s.me, it) }
             is Screen.PinEntry -> PinScreen(s) { vm.submitPin(s.me, s.profile, it) }
-            is Screen.Home -> HomeScreen(s, onSwitchProfile = { vm.switchProfile(s.me) })
+            is Screen.Home -> vm.main?.let { MainScreen(it, s.profile.name) { vm.switchProfile(s.me) } }
         }
     }
 }
@@ -172,29 +172,4 @@ fun PinScreen(s: Screen.PinEntry, onSubmit: (String) -> Unit) {
         Button(onClick = { onSubmit(pin) }, enabled = pin.length == 4) { Text("Unlock") }
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-}
-
-@Composable
-fun HomeScreen(s: Screen.Home, onSwitchProfile: () -> Unit) {
-    val nav = listOf("Home", "My Channels", "My Shows", "Franchises", "YouTube", "Schedule", "History", "Settings")
-    val first = remember { FocusRequester() }
-    Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Header()
-            Spacer(Modifier.width(48.dp))
-            Button(onClick = onSwitchProfile) { Text(s.profile.name) }
-        }
-        Spacer(Modifier.height(24.dp))
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(nav) { label ->
-                val mod = if (label == nav.first()) Modifier.focusRequester(first) else Modifier
-                Button(onClick = {}, modifier = mod) { Text(label) }
-            }
-        }
-        Spacer(Modifier.height(36.dp))
-        Text("Connected as ${s.me.device.name ?: "this TV"}", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground)
-        Text("Your channels, shows and schedule arrive in the next phase. This screen confirms pairing and profiles work.",
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f), modifier = Modifier.padding(top = 8.dp))
-    }
-    LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
 }

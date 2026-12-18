@@ -15,4 +15,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent { TvShuffleTheme { App(vm) } }
     }
+
+    override fun onResume() {
+        super.onResume()
+        // Coming back from a streaming app: refresh so "Did you finish?" appears.
+        vm.onResume()
+    }
 }

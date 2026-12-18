@@ -12,10 +12,10 @@ android {
     defaultConfig {
         // Change applicationId and the strings in res/values/branding.xml to rebrand.
         applicationId = "com.tvshuffle.tv"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     buildTypes {

@@ -32,6 +32,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _screen = MutableStateFlow<Screen>(Screen.Loading)
     val screen: StateFlow<Screen> = _screen
     private var pollJob: Job? = null
+    var main: MainController? = null
+        private set
     private var serverUrl: String = ""
 
     init { viewModelScope.launch { restore() } }
@@ -84,12 +86,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private var token: String? = null
 
+    private fun goHome(me: Me, profile: Profile) {
+        main = MainController(TvShuffleApi(serverUrl, token, profile.id), viewModelScope, "android_tv")
+        _screen.value = Screen.Home(me, profile)
+    }
+
+    fun onResume() {
+        main?.let { if (_screen.value is Screen.Home) it.refresh() }
+    }
+
     private suspend fun loadMe(deviceToken: String, lastProfile: String?) {
         token = deviceToken
         try {
             val me = TvShuffleApi(serverUrl, deviceToken).me()
             val last = me.profiles.firstOrNull { it.id == lastProfile && !it.hasPin }
-            _screen.value = if (last != null) Screen.Home(me, last) else Screen.ProfilePicker(me)
+            if (last != null) goHome(me, last) else _screen.value = Screen.ProfilePicker(me)
         } catch (e: ApiException) {
             if (e.status == 401) { store.clearDevice(); startPairing(serverUrl) }
             else _screen.value = Screen.ServerSetup(serverUrl, e.message)
@@ -100,14 +111,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun chooseProfile(me: Me, profile: Profile) {
         if (profile.hasPin) { _screen.value = Screen.PinEntry(me, profile); return }
-        viewModelScope.launch { store.saveProfile(profile.id); _screen.value = Screen.Home(me, profile) }
+        viewModelScope.launch { store.saveProfile(profile.id); goHome(me, profile) }
     }
 
     fun submitPin(me: Me, profile: Profile, pin: String) {
         viewModelScope.launch {
             try {
                 TvShuffleApi(serverUrl, token).unlock(profile.id, pin)
-                _screen.value = Screen.Home(me, profile)
+                goHome(me, profile)
             } catch (e: ApiException) {
                 _screen.value = Screen.PinEntry(me, profile, if (e.code == "wrong_pin") "Incorrect PIN" else e.message)
             } catch (e: Exception) {
