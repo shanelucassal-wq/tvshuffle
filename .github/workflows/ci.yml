@@ -25,6 +25,8 @@ jobs:
 
   android-tv:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     defaults:
       run:
         working-directory: android-tv
@@ -41,6 +43,15 @@ jobs:
         with:
           name: tvshuffle-android-tv-debug
           path: android-tv/app/build/outputs/apk/debug/*.apk
+      # Keeps the newest main-branch APK on one private pre-release so builds can be handed to the owner directly.
+      - name: Publish latest APK
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk tvshuffle-android-tv-debug.apk
+          gh release view latest-android >/dev/null 2>&1 || gh release create latest-android --prerelease --title "Latest Android TV build" --notes "Automatically updated from main. Debug build for sideloading."
+          gh release upload latest-android tvshuffle-android-tv-debug.apk --clobber
 
   roku:
     runs-on: ubuntu-latest
