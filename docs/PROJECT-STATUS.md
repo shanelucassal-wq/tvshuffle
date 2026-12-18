@@ -26,7 +26,7 @@
 ## Partially completed
 
 * Android TV / Google TV app shell: server address entry, pairing screen, profile picker with PIN, placeholder home with the 8-section navigation. Debug APK builds and its 4 unit tests pass in GitHub Actions; **not yet run on a TV**.
-* Roku channel shell: same flow (server entry via keyboard dialog, pairing, profiles with PIN pad, placeholder home). **Installed and paired on the owner's Roku (192.168.12.81) on 2026-12-18**, against the backend running on the owner's Windows PC.
+* Roku channel shell: same flow (server entry via keyboard dialog, pairing, profiles with PIN pad, placeholder home). **Installed and paired on the owner's office Roku TV, TCL 43S310R (192.168.12.81), on 2026-12-18**, against the backend running on the owner's Windows PC.
 
 ## Untested
 
