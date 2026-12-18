@@ -4,7 +4,7 @@ info:
   title: TVShuffle API
   description: Shared backend for the TVShuffle Android TV, Google TV and Roku apps.
     See docs/API-CONTRACTS.md.
-  version: 0.1.0
+  version: 0.2.0
 paths:
   /v1/health:
     get:
