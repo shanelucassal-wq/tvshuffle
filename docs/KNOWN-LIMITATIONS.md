@@ -46,4 +46,4 @@
 
 ## Hosting
 
-* **Xbox developer mode is not a good backend host.** Developer mode runs UWP apps, which are suspended when not in the foreground and have no supported way to run a Python server as a long-lived background service. The home PC (or any always-on PC or mini PC) remains the recommended host. Re-assess only if the owner wants it.
+* **Xbox developer mode is not a good backend host (assessment, not tested).** Developer mode runs UWP apps, which are suspended when not in the foreground and have no supported way to run a Python server as a long-lived background service. The home PC (or any always-on PC or mini PC) remains the recommended host. Re-assess only if the owner wants it.

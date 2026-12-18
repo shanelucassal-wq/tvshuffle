@@ -25,7 +25,7 @@
 
 ## Partially completed
 
-* Android TV / Google TV app shell: server address entry, pairing screen, profile picker with PIN, placeholder home with the 8-section navigation. Code written; build and unit tests run in CI (Android SDK is not available in the development sandbox).
+* Android TV / Google TV app shell: server address entry, pairing screen, profile picker with PIN, placeholder home with the 8-section navigation. Debug APK builds and its 4 unit tests pass in GitHub Actions; **not yet run on a TV**.
 * Roku channel shell: same flow (server entry via keyboard dialog, pairing, profiles with PIN pad, placeholder home). Passes BrighterScript validation and packages; **not yet run on a Roku**.
 
 ## Untested
