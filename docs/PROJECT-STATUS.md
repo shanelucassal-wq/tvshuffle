@@ -13,7 +13,7 @@
 * YouTube channels can be added to TVShuffle channels and mix with shows in the schedule.
 * Android: YouTube screen; in-app player using the official IFrame Player API (Referer/origin set from the app id); plays back to back; when a channel's next program is a show, it hands off to that app. Finished videos are recorded as player_reported.
 * Roku: YouTube screen to connect, follow, mark watched or skip (no playback: Roku policy).
-* 57 backend tests (9 new) using a fake Google/YouTube; Android unit tests; Roku validated with BrighterScript.
+* 48 backend tests (9 new) using a fake Google/YouTube; Android unit tests; Roku validated with BrighterScript.
 
 ## Phase 2 device test (2026-12-18, owner's TVs): PASSED
 
