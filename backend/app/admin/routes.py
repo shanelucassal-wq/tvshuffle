@@ -150,6 +150,21 @@ def revoke(device_id: str, request: Request, db: Session = Depends(get_db)):
     return RedirectResponse("/admin?msg=Device removed", status_code=303)
 
 
+@router.post("/devices/{device_id}/autopilot")
+def toggle_autopilot(device_id: str, request: Request, db: Session = Depends(get_db)):
+    """Roku Autopilot on/off for one Roku: the PC acts as that Roku's remote (see docs/TVSHUFFLE-AUTO.md)."""
+    owner = _owner(request, db)
+    if owner is None:
+        return RedirectResponse("/admin/login", status_code=303)
+    device = db.get(Device, device_id)
+    if device is None or device.user_id != owner.id or device.platform != "roku":
+        return RedirectResponse("/admin?err=Roku not found", status_code=303)
+    device.autopilot = not device.autopilot
+    db.commit()
+    state = "on" if device.autopilot else "off"
+    return RedirectResponse(f"/admin?msg=Autopilot is {state} for {device.name or 'that Roku'}", status_code=303)
+
+
 @router.post("/youtube")
 def youtube_client(request: Request, client_id: str = Form(...), client_secret: str = Form(...), db: Session = Depends(get_db)):
     """Save the Google OAuth client (type: TVs and Limited Input devices). The secret is stored encrypted."""

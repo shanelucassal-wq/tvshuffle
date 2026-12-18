@@ -18,9 +18,10 @@
 <section>
   <h2>Paired devices</h2>
   {% if devices %}
-  <table><tr><th>Name</th><th>Platform</th><th>Last seen (UTC)</th><th></th></tr>
+  <table><tr><th>Name</th><th>Platform</th><th>Last seen (UTC)</th><th>Autopilot</th><th></th></tr>
   {% for d in devices %}
     <tr><td>{{ d.name }}</td><td>{{ d.platform }}</td><td>{{ d.last_seen_at.strftime('%Y-%m-%d %H:%M') if d.last_seen_at else 'never' }}</td>
+    <td>{% if d.platform == 'roku' %}<form method="post" action="/admin/devices/{{ d.id }}/autopilot"><button class="link">{{ 'On (turn off)' if d.autopilot else 'Off (turn on)' }}</button></form>{% if d.autopilot and not d.lan_ip %}<span class="muted"> waiting for address</span>{% endif %}{% endif %}</td>
     <td><form method="post" action="/admin/devices/{{ d.id }}/revoke"><button class="link">Remove</button></form></td></tr>
   {% endfor %}</table>
   {% else %}<p class="muted">No TVs paired yet.</p>{% endif %}

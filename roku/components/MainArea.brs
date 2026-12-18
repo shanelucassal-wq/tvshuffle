@@ -41,7 +41,21 @@ sub startMain()
         content.CreateChild("ContentNode").title = label
     end for
     m.nav.content = content
+    reportAddress()
     openTab("home")
+end sub
+
+' Tells the PC this Roku's home-network address. Used only if the owner turns on Roku Autopilot, where the PC
+' (not this app) opens other apps through Roku's home-network remote control.
+sub reportAddress()
+    ips = CreateObject("roDeviceInfo").GetIPAddrs()
+    for each k in ips
+        api("POST", "/devices/me/network", { lan_ip: ips[k] }, "onAddressReported")
+        return
+    end for
+end sub
+
+sub onAddressReported(event as Object)
 end sub
 
 ' ---------- list helpers ----------
@@ -317,6 +331,11 @@ sub onResolved(event as Object)
     r = event.getData()
     if failed(r) then return
     m.plan = r.data
+    if r.data.plans.Count() > 0 and r.data.plans[0].type = "open_app" then
+        ' Autopilot is on for this Roku: the PC opens the app and moves on when the program ends.
+        api("POST", "/playback/remote-launch", { slot_id: m.sel.id }, "onRemoteLaunched")
+        return
+    end if
     api("POST", "/playback/sessions", { item_id: m.sel.item.id, slot_id: m.sel.id, plan_type: "manual" }, "onSessionStarted")
 end sub
 
@@ -329,6 +348,13 @@ sub onSessionStarted(event as Object)
     end for
     m.askedSession = r.data.session_id
     showDialog("Watch " + epLabel(m.sel.item), [text, "", "When you come back to TVShuffle, it will ask if you finished."], ["OK"], "onManualOk")
+end sub
+
+sub onRemoteLaunched(event as Object)
+    r = event.getData()
+    if failed(r) then return
+    m.askedSession = r.data.session_id
+    m.subheader.text = r.data.text
 end sub
 
 sub onManualOk()

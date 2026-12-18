@@ -64,7 +64,8 @@
       "tvmaze_names": [
         "YouTube"
       ],
-      "network_hints": []
+      "network_hints": [],
+      "roku_app_id": "837"
     },
     {
       "slug": "youtube_tv",
@@ -83,7 +84,8 @@
       "tvmaze_names": [
         "YouTube TV"
       ],
-      "network_hints": []
+      "network_hints": [],
+      "roku_app_id": "195316"
     },
     {
       "slug": "netflix",
@@ -93,7 +95,8 @@
       "tvmaze_names": [
         "Netflix"
       ],
-      "network_hints": []
+      "network_hints": [],
+      "roku_app_id": "12"
     },
     {
       "slug": "prime_video",
@@ -105,7 +108,8 @@
         "Amazon Prime Video",
         "Amazon"
       ],
-      "network_hints": []
+      "network_hints": [],
+      "roku_app_id": "13"
     },
     {
       "slug": "disney_plus",
@@ -117,7 +121,8 @@
       ],
       "network_hints": [
         "Disney Channel"
-      ]
+      ],
+      "roku_app_id": "291097"
     },
     {
       "slug": "hulu",
@@ -131,7 +136,8 @@
         "ABC",
         "FX",
         "FXX"
-      ]
+      ],
+      "roku_app_id": "2285"
     },
     {
       "slug": "apple_tv",
@@ -142,7 +148,8 @@
         "Apple TV+",
         "Apple TV"
       ],
-      "network_hints": []
+      "network_hints": [],
+      "roku_app_id": "551012"
     },
     {
       "slug": "paramount_plus",
@@ -160,7 +167,8 @@
         "MTV",
         "Comedy Central",
         "Showtime"
-      ]
+      ],
+      "roku_app_id": "31440"
     },
     {
       "slug": "peacock",
@@ -175,7 +183,8 @@
         "Bravo",
         "USA Network",
         "Syfy"
-      ]
+      ],
+      "roku_app_id": "593099"
     },
     {
       "slug": "max",
@@ -196,7 +205,8 @@
         "TLC",
         "HGTV",
         "Food Network"
-      ]
+      ],
+      "roku_app_id": "61322"
     },
     {
       "slug": "espn",
@@ -213,8 +223,10 @@
       ],
       "network_hints": [
         "ESPN"
-      ]
+      ],
+      "roku_app_id": "34376"
     }
   ],
-  "_comment_extra": "android_package values are believed correct from public listings but are UNVERIFIED on the owner's devices (Phase 5). tvmaze_names match TVmaze webChannel names exactly; network_hints map broadcast/cable networks to the service that usually streams them and are only suggestions the user can change."
+  "_comment_extra": "android_package values are believed correct from public listings but are UNVERIFIED on the owner's devices (Phase 5). tvmaze_names match TVmaze webChannel names exactly; network_hints map broadcast/cable networks to the service that usually streams them and are only suggestions the user can change.",
+  "_comment_roku_app_id": "roku_app_id: well-known Roku store channel ids, UNVERIFIED. Roku Autopilot (TVShuffle Auto, PC acts as the Roku remote over ECP) first matches installed apps by name via /query/apps and only falls back to these."
 }

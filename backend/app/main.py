@@ -38,6 +38,25 @@ def _youtube_refresh_all() -> None:
                 log.warning("YouTube refresh failed for a profile: %s", exc)
 
 
+def _roku_poll() -> None:
+    from app.services import roku_autopilot
+
+    if not roku_autopilot._watches:
+        return
+    with SessionLocal() as db:
+        try:
+            roku_autopilot.poll_once(db)
+        except Exception as exc:  # noqa: BLE001 - keep the loop alive
+            db.rollback()
+            log.warning("Roku Autopilot check failed: %s", exc)
+
+
+async def _roku_loop(seconds: int) -> None:
+    while True:
+        await asyncio.sleep(max(seconds, 3))
+        await asyncio.to_thread(_roku_poll)
+
+
 async def _youtube_loop(minutes: int) -> None:
     while True:
         await asyncio.sleep(60)
@@ -52,9 +71,13 @@ async def lifespan(_: FastAPI):
         with SessionLocal() as db:
             seed_providers(db)
     settings = get_settings()
-    task = asyncio.create_task(_youtube_loop(settings.youtube_refresh_interval_minutes)) if settings.youtube_background_refresh else None
+    tasks = []
+    if settings.youtube_background_refresh:
+        tasks.append(asyncio.create_task(_youtube_loop(settings.youtube_refresh_interval_minutes)))
+    if settings.roku_autopilot_loop:
+        tasks.append(asyncio.create_task(_roku_loop(settings.roku_poll_seconds)))
     yield
-    if task:
+    for task in tasks:
         task.cancel()
         with suppress(asyncio.CancelledError):
             await task

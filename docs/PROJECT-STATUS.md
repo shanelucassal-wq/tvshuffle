@@ -1,7 +1,14 @@
 # TVShuffle Project Status
 
 **Last updated:** 2026-12-18
-**Current phase:** Phase 3 (YouTube) built 2026-12-18 as v0.3.0; waiting for the owner's Google setup and device test. Phase 2 complete (device-tested 2026-12-18). Next: TVShuffle Auto (owner-approved second Android app). 
+**Current phase:** Phase 3 (YouTube) built 2026-12-18 as v0.3.0; waiting for the owner's Google setup and device test. Phase 2 complete (device-tested 2026-12-18). TVShuffle Auto + Roku Autopilot built 2026-12-18 (backend 0.4.0), untested on devices. 
+
+## TVShuffle Auto and Roku Autopilot (owner-approved 2026-12-18; built, automated tests passing, NOT tested on devices)
+
+* Android product flavors: `standard` (TVShuffle) and `auto` (TVShuffle Auto, `com.tvshuffle.tv.auto`), side by side.
+* Auto: media-session end detection (EndDetector, unit tested), brings itself back and opens the next program; "Play channel" button.
+* Roku Autopilot: per-Roku admin switch; Roku reports its LAN address; PC launches apps over ECP and polls `query/media-player` every 10 s; end → record + open next. 6 backend tests with a fake Roku.
+* Setup: docs/TVSHUFFLE-AUTO.md. Limits: KNOWN-LIMITATIONS.md.
 
 ## Phase 3: YouTube (built, automated tests passing, NOT yet tested on the owner's TVs or against live Google)
 
@@ -13,7 +20,7 @@
 * YouTube channels can be added to TVShuffle channels and mix with shows in the schedule.
 * Android: YouTube screen; in-app player using the official IFrame Player API (Referer/origin set from the app id); plays back to back; when a channel's next program is a show, it hands off to that app. Finished videos are recorded as player_reported.
 * Roku: YouTube screen to connect, follow, mark watched or skip (no playback: Roku policy).
-* 48 backend tests (9 new) using a fake Google/YouTube; Android unit tests; Roku validated with BrighterScript.
+* 54 backend tests now (9 YouTube, 6 Roku Autopilot) using a fake Google/YouTube; Android unit tests; Roku validated with BrighterScript.
 
 ## Phase 2 device test (2026-12-18, owner's TVs): PASSED
 

@@ -444,6 +444,21 @@ class Home(BaseModel):
     timezone: str
 
 
+# ---------- Roku Autopilot ----------
+class DeviceNetwork(BaseModel):
+    lan_ip: str = Field(pattern=r"^\d{1,3}(\.\d{1,3}){3}$", description="The TV's IPv4 address on the home network")
+
+
+class RemoteLaunchIn(BaseModel):
+    slot_id: str
+
+
+class RemoteLaunchOut(BaseModel):
+    session_id: str
+    title: str
+    text: str
+
+
 # ---------- YouTube ----------
 class YouTubeStatus(BaseModel):
     configured: bool = Field(description="The owner has added a Google OAuth client on the admin page")

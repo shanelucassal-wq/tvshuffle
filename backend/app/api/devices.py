@@ -6,6 +6,7 @@ from app.deps import get_admin_user, get_device
 from app.errors import ApiError
 from app.models import Device, User
 from app.schemas import (
+    DeviceNetwork,
     PairApproveRequest,
     PairApproveResponse,
     PairPollResponse,
@@ -42,6 +43,15 @@ def pair_approve(
 ) -> PairApproveResponse:
     device = pairing_service.approve(db, owner, body.code, body.name)
     return PairApproveResponse(device_id=device.id, platform=device.platform)
+
+
+@router.post("/me/network", status_code=204)
+def report_network(body: DeviceNetwork, me: Device = Depends(get_device), db: Session = Depends(get_db)) -> None:
+    """The TV reports its home-network address (used only by Roku Autopilot, when the owner switches it on)."""
+    if not body.lan_ip.startswith(("10.", "192.168.", "172.")):
+        raise ApiError(422, "validation_error", "Only home-network (private) addresses are accepted")
+    me.lan_ip = body.lan_ip
+    db.commit()
 
 
 @router.delete("/{device_id}", status_code=204)

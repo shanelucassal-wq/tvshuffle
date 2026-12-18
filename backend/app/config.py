@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     # Check followed YouTube channels for new uploads in the background (every few hours, per channel).
     youtube_background_refresh: bool = True
     youtube_refresh_interval_minutes: int = 30
+    # Roku Autopilot: how often the PC asks a Roku what's playing while it is following a program.
+    roku_autopilot_loop: bool = True
+    roku_poll_seconds: int = 10
 
 
 def _local_secret() -> str:

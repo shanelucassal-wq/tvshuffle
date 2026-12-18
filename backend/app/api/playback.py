@@ -37,6 +37,8 @@ from app.schemas import (
     PlaybackPlan,
     PlaybackResolve,
     Platform,
+    RemoteLaunchIn,
+    RemoteLaunchOut,
     SessionOut,
     SessionOutcome,
     SessionStart,
@@ -44,6 +46,7 @@ from app.schemas import (
 )
 from app.security import as_utc
 from app.services import engine
+from app.services import roku_autopilot
 from app.services import library as lib
 from app.api.providers import summarize
 from app.services.views import SlotBuilder, next_start, slots_for_profile
@@ -152,13 +155,25 @@ def skip_slot(slot_id: str, profile: Profile = Depends(get_profile), device: Dev
 @router.get("/playback/resolve", response_model=PlaybackResolve)
 def resolve(
     item_id: str, platform: Platform, item_type: str | None = None,
-    profile: Profile = Depends(get_profile), db: Session = Depends(get_db),
+    profile: Profile = Depends(get_profile), device: Device = Depends(get_device), db: Session = Depends(get_db),
 ) -> PlaybackResolve:
     kind, ep = find_item(db, item_id)
     if item_type and item_type != kind:
         raise ApiError(404, "not_found", "Item not found")
+    if platform == "roku" and device.platform == "roku" and device.autopilot and device.lan_ip:
+        res = _resolve_youtube(db, ep, platform) if kind == "youtube_video" else None
+        plans = res.plans if res else []
+        if res is None:
+            res = resolve_episode(db, profile, ep, platform)
+            plans = res.plans
+        return PlaybackResolve(plans=[PlaybackPlan(type="open_app", verified=False), *plans],
+                               capability_summary="Autopilot: your PC opens the app on this Roku and starts the next program when this one ends.")
     if kind == "youtube_video":
         return _resolve_youtube(db, ep, platform)
+    return resolve_episode(db, profile, ep, platform)
+
+
+def resolve_episode(db: Session, profile: Profile, ep: Episode, platform: str) -> PlaybackResolve:
     show = db.get(Show, ep.show_id)
     entry = db.scalar(select(LibraryEntry).where(LibraryEntry.profile_id == profile.id, LibraryEntry.show_id == show.id))
     prov = entry.preferred_provider if entry else None
@@ -196,6 +211,14 @@ def _resolve_youtube(db: Session, v: YouTubeVideo, platform: str) -> PlaybackRes
     return PlaybackResolve(plans=[manual], capability_summary=(
         "Roku can't play YouTube inside another app, and Roku rules don't let TVShuffle open the YouTube app. "
         "Watch it in the YouTube app, then tell TVShuffle you finished."))
+
+
+@router.post("/playback/remote-launch", response_model=RemoteLaunchOut)
+def remote_launch(body: RemoteLaunchIn, profile: Profile = Depends(get_profile), device: Device = Depends(get_device),
+                  db: Session = Depends(get_db)) -> RemoteLaunchOut:
+    """Roku Autopilot: the PC opens this program's app on the calling Roku and watches for the end."""
+    slot = own_slot(db, profile, body.slot_id)
+    return RemoteLaunchOut(**roku_autopilot.start(db, device, profile, slot))
 
 
 @router.get("/playback/next", response_model=Slot | None)

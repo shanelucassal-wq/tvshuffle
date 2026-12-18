@@ -55,6 +55,10 @@ class Device(TimestampedBase):
     token_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Home-network address the TV reports, used only by Roku Autopilot (the PC acting as the Roku's remote).
+    lan_ip: Mapped[str | None] = mapped_column(String(45))
+    # Roku Autopilot, switched on by the owner on the admin page. Off by default.
+    autopilot: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, server_default="0")
 
     user: Mapped[User] = relationship(back_populates="devices")
 

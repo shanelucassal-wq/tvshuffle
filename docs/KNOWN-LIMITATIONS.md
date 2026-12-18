@@ -70,3 +70,10 @@
 * Roku can't play YouTube inside TVShuffle or open the YouTube app (Roku policy).
 * The YouTube player's behaviour inside Android System WebView on older TVs (e.g. Android 10) must be confirmed on the device.
 * If backend/.secret_key is lost, the stored YouTube secret and sign-ins can't be decrypted: re-enter the client on the admin page and reconnect.
+
+## TVShuffle Auto / Roku Autopilot limitations (personal build; see TVSHUFFLE-AUTO.md)
+* Untested on devices. Which streaming apps publish usable now-playing data (Android) or position (Roku) is unknown until tested app by app.
+* The viewer still chooses the episode inside each streaming app; no episode deep links are used yet.
+* Android setup needs two adb commands (notification access and "display over other apps").
+* Roku needs "Control by mobile apps" enabled and the PC server running; Roku app ids are matched by installed app name, falling back to well-known ids (unverified).
+* Not suitable for app-store distribution.

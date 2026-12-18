@@ -4,7 +4,7 @@ info:
   title: TVShuffle API
   description: Shared backend for the TVShuffle Android TV, Google TV and Roku apps.
     See docs/API-CONTRACTS.md.
-  version: 0.3.0
+  version: 0.4.0
 paths:
   /v1/health:
     get:
@@ -108,6 +108,38 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PairApproveResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/devices/me/network:
+    post:
+      tags:
+      - devices
+      summary: Report Network
+      description: The TV reports its home-network address (used only by Roku Autopilot,
+        when the owner switches it on).
+      operationId: report_network_v1_devices_me_network_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceNetwork'
+      responses:
+        '204':
+          description: Successful Response
         '422':
           description: Validation Error
           content:
@@ -1856,6 +1888,50 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /v1/playback/remote-launch:
+    post:
+      tags:
+      - programming
+      summary: Remote Launch
+      description: 'Roku Autopilot: the PC opens this program''s app on the calling
+        Roku and watches for the end.'
+      operationId: remote_launch_v1_playback_remote_launch_post
+      parameters:
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RemoteLaunchIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RemoteLaunchOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /v1/playback/next:
     get:
       tags:
@@ -2926,6 +3002,17 @@ components:
       required:
       - provider_slugs
       title: DeclaredProviders
+    DeviceNetwork:
+      properties:
+        lan_ip:
+          type: string
+          pattern: ^\d{1,3}(\.\d{1,3}){3}$
+          title: Lan Ip
+          description: The TV's IPv4 address on the home network
+      type: object
+      required:
+      - lan_ip
+      title: DeviceNetwork
     DeviceOut:
       properties:
         id:
@@ -3713,6 +3800,32 @@ components:
       - capabilities
       - summary
       title: ProviderOut
+    RemoteLaunchIn:
+      properties:
+        slot_id:
+          type: string
+          title: Slot Id
+      type: object
+      required:
+      - slot_id
+      title: RemoteLaunchIn
+    RemoteLaunchOut:
+      properties:
+        session_id:
+          type: string
+          title: Session Id
+        title:
+          type: string
+          title: Title
+        text:
+          type: string
+          title: Text
+      type: object
+      required:
+      - session_id
+      - title
+      - text
+      title: RemoteLaunchOut
     ReorderRequest:
       properties:
         item_ids:

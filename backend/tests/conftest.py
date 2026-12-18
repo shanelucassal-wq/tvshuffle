@@ -6,6 +6,7 @@ _tmp = tempfile.mkdtemp(prefix="tvshuffle-test-")
 os.environ["TVSHUFFLE_DATABASE_URL"] = f"sqlite:///{Path(_tmp) / 'test.db'}"
 os.environ["TVSHUFFLE_SECRET_KEY"] = "test-secret"
 os.environ["TVSHUFFLE_YOUTUBE_BACKGROUND_REFRESH"] = "false"
+os.environ["TVSHUFFLE_ROKU_AUTOPILOT_LOOP"] = "false"
 
 import pytest  # noqa: E402
 from alembic import command  # noqa: E402

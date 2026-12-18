@@ -4,6 +4,12 @@ All notable changes to TVShuffle are recorded here.
 
 ## [Unreleased]
 
+### 2026-12-18: TVShuffle Auto and Roku Autopilot (backend 0.4.0, Android 0.3.1, Roku 0.4)
+* Android: `standard` and `auto` editions; Autopilot (media-session end detection) in TVShuffle Auto; "Play channel".
+* Backend: migration 0004 (device LAN address, Roku Autopilot switch); `/v1/devices/me/network`; `/v1/playback/remote-launch`; ECP client and Roku Autopilot watcher loop; admin page switch.
+* Roku: reports its address; uses remote launch when Autopilot is on.
+* CI builds and publishes both Android editions.
+
 ### 2026-12-18: Phase 3 YouTube (v0.3.0)
 * Backend: migration 0003 (app settings, encrypted secrets, YouTube channels/videos/follows); Google device sign-in; subscriptions, follows, upload discovery (background every ~2 h), queues; YouTube channels inside TVShuffle channels; `/v1/playback/next`; `reported_by` on session outcomes; admin page YouTube client form. New dependency: `cryptography`.
 * Android 0.3.0: YouTube screen, sign-in code screen, in-app YouTube player (official IFrame API) that plays videos back to back and continues a channel's lineup.
