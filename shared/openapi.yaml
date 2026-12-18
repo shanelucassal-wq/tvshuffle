@@ -4,7 +4,7 @@ info:
   title: TVShuffle API
   description: Shared backend for the TVShuffle Android TV, Google TV and Roku apps.
     See docs/API-CONTRACTS.md.
-  version: 0.2.0
+  version: 0.3.0
 paths:
   /v1/health:
     get:
@@ -1823,8 +1823,9 @@ paths:
         in: query
         required: false
         schema:
-          type: string
-          default: episode
+          anyOf:
+          - type: string
+          - type: 'null'
           title: Item Type
       - name: x-profile-id
         in: header
@@ -1849,6 +1850,53 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlaybackResolve'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/playback/next:
+    get:
+      tags:
+      - programming
+      summary: Next Slot
+      description: 'The next unplayed program on a channel: what an automatic player
+        should play after the current one.'
+      operationId: next_slot_v1_playback_next_get
+      parameters:
+      - name: channel_id
+        in: query
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/Slot'
+                - type: 'null'
+                title: Response Next Slot V1 Playback Next Get
         '422':
           description: Validation Error
           content:
@@ -1934,6 +1982,496 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/SessionOutcome'
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/youtube/status:
+    get:
+      tags:
+      - youtube
+      summary: Status
+      operationId: status_v1_youtube_status_get
+      parameters:
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/YouTubeStatus'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/youtube/sign-in:
+    post:
+      tags:
+      - youtube
+      summary: Sign In Start
+      description: 'Starts Google''s TV sign-in: show user_code and verification_url
+        on screen, then poll.'
+      operationId: sign_in_start_v1_youtube_sign_in_post
+      parameters:
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/YouTubeSignInStart'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/youtube/sign-in/poll:
+    post:
+      tags:
+      - youtube
+      summary: Sign In Poll
+      operationId: sign_in_poll_v1_youtube_sign_in_poll_post
+      parameters:
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/YouTubeSignInPoll'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/youtube/disconnect:
+    post:
+      tags:
+      - youtube
+      summary: Disconnect
+      operationId: disconnect_v1_youtube_disconnect_post
+      parameters:
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/youtube/subscriptions:
+    get:
+      tags:
+      - youtube
+      summary: Subscriptions
+      description: Channels the YouTube account subscribes to, marked if already followed
+        in TVShuffle.
+      operationId: subscriptions_v1_youtube_subscriptions_get
+      parameters:
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/YouTubeChannelOut'
+                title: Response Subscriptions V1 Youtube Subscriptions Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/youtube/follows:
+    get:
+      tags:
+      - youtube
+      summary: List Follows
+      operationId: list_follows_v1_youtube_follows_get
+      parameters:
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/YouTubeFollowOut'
+                title: Response List Follows V1 Youtube Follows Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - youtube
+      summary: Add Follow
+      operationId: add_follow_v1_youtube_follows_post
+      parameters:
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/YouTubeFollowIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/YouTubeFollowOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/youtube/follows/{follow_id}:
+    patch:
+      tags:
+      - youtube
+      summary: Update Follow
+      operationId: update_follow_v1_youtube_follows__follow_id__patch
+      parameters:
+      - name: follow_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Follow Id
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/YouTubeFollowUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/YouTubeFollowOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - youtube
+      summary: Remove Follow
+      description: Stop following. The channel also leaves any TVShuffle channel it
+        was part of.
+      operationId: remove_follow_v1_youtube_follows__follow_id__delete
+      parameters:
+      - name: follow_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Follow Id
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/youtube/refresh:
+    post:
+      tags:
+      - youtube
+      summary: Refresh
+      description: Check every followed channel for new uploads now.
+      operationId: refresh_v1_youtube_refresh_post
+      parameters:
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/YouTubeRefreshOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/youtube/queue:
+    get:
+      tags:
+      - youtube
+      summary: Get Queue
+      description: Unwatched videos from followed channels, in play order.
+      operationId: get_queue_v1_youtube_queue_get
+      parameters:
+      - name: mode
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^(rotate|newest|priority)$
+          default: rotate
+          title: Mode
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/YouTubeVideoOut'
+                title: Response Get Queue V1 Youtube Queue Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/youtube/videos/{video_id}/progress:
+    post:
+      tags:
+      - youtube
+      summary: Progress
+      description: Reported by TVShuffle's player (started / completed) or by the
+        user (skipped = leave out of my queue).
+      operationId: progress_v1_youtube_videos__video_id__progress_post
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Video Id
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/YouTubeProgress'
       responses:
         '204':
           description: Successful Response
@@ -2160,13 +2698,16 @@ components:
       properties:
         source_type:
           type: string
-          const: show
+          enum:
+          - show
+          - youtube_channel
           title: Source Type
           default: show
         source_id:
           type: string
           title: Source Id
-          description: Show id (must be in the profile's library)
+          description: Show id (in the profile's library) or YouTube channel id (followed
+            by the profile)
         chronology_mode:
           type: string
           enum:
@@ -2234,6 +2775,11 @@ components:
         finished:
           type: boolean
           title: Finished
+        next_video_title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Next Video Title
       type: object
       required:
       - id
@@ -2566,7 +3112,9 @@ components:
       properties:
         item_type:
           type: string
-          const: episode
+          enum:
+          - episode
+          - youtube_video
           title: Item Type
           default: episode
         item_id:
@@ -2994,6 +3542,12 @@ components:
           - type: string
           - type: 'null'
           title: Android Package
+        youtube_video_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Youtube Video Id
+          description: For in_app YouTube playback with the official embedded player
         verified:
           type: boolean
           title: Verified
@@ -3335,6 +3889,14 @@ components:
           - partial
           - abandoned
           title: Outcome
+        reported_by:
+          type: string
+          enum:
+          - user
+          - player
+          title: Reported By
+          description: '''player'' when TVShuffle''s own player saw the video end'
+          default: user
       type: object
       required:
       - outcome
@@ -3342,10 +3904,14 @@ components:
     SessionStart:
       properties:
         item_type:
-          type: string
-          const: episode
+          anyOf:
+          - type: string
+            enum:
+            - episode
+            - youtube_video
+          - type: 'null'
           title: Item Type
-          default: episode
+          description: Detected from item_id when omitted
         item_id:
           type: string
           title: Item Id
@@ -3564,7 +4130,9 @@ components:
       properties:
         type:
           type: string
-          const: episode
+          enum:
+          - episode
+          - youtube_video
           title: Type
         id:
           type: string
@@ -3572,11 +4140,15 @@ components:
         show_id:
           type: string
           title: Show Id
+          description: Show id, or YouTube channel id for videos
         show:
           type: string
           title: Show
+          description: Show title, or YouTube channel title for videos
         season:
-          type: integer
+          anyOf:
+          - type: integer
+          - type: 'null'
           title: Season
         episode:
           anyOf:
@@ -3603,6 +4175,16 @@ components:
           - type: string
           - type: 'null'
           title: Provider Name
+        youtube_video_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Youtube Video Id
+        thumbnail_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Thumbnail Url
       type: object
       required:
       - type
@@ -3651,3 +4233,268 @@ components:
       - msg
       - type
       title: ValidationError
+    YouTubeChannelOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        youtube_id:
+          type: string
+          title: Youtube Id
+        title:
+          type: string
+          title: Title
+        thumbnail_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Thumbnail Url
+        followed:
+          type: boolean
+          title: Followed
+      type: object
+      required:
+      - id
+      - youtube_id
+      - title
+      - thumbnail_url
+      - followed
+      title: YouTubeChannelOut
+    YouTubeFollowIn:
+      properties:
+        youtube_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Youtube Id
+          description: Channel id (UC...)
+        handle:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Handle
+          description: Channel handle, e.g. @veritasium
+      type: object
+      title: YouTubeFollowIn
+    YouTubeFollowOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        channel:
+          $ref: '#/components/schemas/YouTubeChannelOut'
+        sort_order:
+          type: string
+          title: Sort Order
+        exclude_shorts:
+          type: boolean
+          title: Exclude Shorts
+        max_videos:
+          type: integer
+          title: Max Videos
+        active:
+          type: boolean
+          title: Active
+        priority:
+          type: integer
+          title: Priority
+        last_checked:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Last Checked
+        queued:
+          type: integer
+          title: Queued
+      type: object
+      required:
+      - id
+      - channel
+      - sort_order
+      - exclude_shorts
+      - max_videos
+      - active
+      - priority
+      - last_checked
+      - queued
+      title: YouTubeFollowOut
+    YouTubeFollowUpdate:
+      properties:
+        sort_order:
+          anyOf:
+          - type: string
+            enum:
+            - newest
+            - oldest
+          - type: 'null'
+          title: Sort Order
+        exclude_shorts:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Exclude Shorts
+        max_videos:
+          anyOf:
+          - type: integer
+            maximum: 50.0
+            minimum: 1.0
+          - type: 'null'
+          title: Max Videos
+        active:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Active
+        priority:
+          anyOf:
+          - type: integer
+            maximum: 1000.0
+            minimum: 0.0
+          - type: 'null'
+          title: Priority
+      type: object
+      title: YouTubeFollowUpdate
+    YouTubeProgress:
+      properties:
+        status:
+          type: string
+          enum:
+          - started
+          - completed
+          - skipped
+          - unwatched
+          title: Status
+      type: object
+      required:
+      - status
+      title: YouTubeProgress
+    YouTubeRefreshOut:
+      properties:
+        new_videos:
+          type: integer
+          title: New Videos
+      type: object
+      required:
+      - new_videos
+      title: YouTubeRefreshOut
+    YouTubeSignInPoll:
+      properties:
+        status:
+          type: string
+          enum:
+          - pending
+          - connected
+          - denied
+          - expired
+          title: Status
+      type: object
+      required:
+      - status
+      title: YouTubeSignInPoll
+    YouTubeSignInStart:
+      properties:
+        user_code:
+          type: string
+          title: User Code
+        verification_url:
+          type: string
+          title: Verification Url
+        expires_in:
+          type: integer
+          title: Expires In
+        interval:
+          type: integer
+          title: Interval
+      type: object
+      required:
+      - user_code
+      - verification_url
+      - expires_in
+      - interval
+      title: YouTubeSignInStart
+    YouTubeStatus:
+      properties:
+        configured:
+          type: boolean
+          title: Configured
+          description: The owner has added a Google OAuth client on the admin page
+        connected:
+          type: boolean
+          title: Connected
+        follows:
+          type: integer
+          title: Follows
+        last_checked:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Last Checked
+        quota_note:
+          type: string
+          title: Quota Note
+      type: object
+      required:
+      - configured
+      - connected
+      - follows
+      - last_checked
+      - quota_note
+      title: YouTubeStatus
+    YouTubeVideoOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        youtube_id:
+          type: string
+          title: Youtube Id
+        title:
+          type: string
+          title: Title
+        channel_id:
+          type: string
+          title: Channel Id
+        channel:
+          type: string
+          title: Channel
+        published_at:
+          type: string
+          format: date-time
+          title: Published At
+        duration_seconds:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Duration Seconds
+        is_short:
+          type: boolean
+          title: Is Short
+        thumbnail_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Thumbnail Url
+        status:
+          type: string
+          enum:
+          - unwatched
+          - started
+          - in_progress
+          - completed
+          - skipped
+          title: Status
+          default: unwatched
+      type: object
+      required:
+      - id
+      - youtube_id
+      - title
+      - channel_id
+      - channel
+      - published_at
+      - duration_seconds
+      - is_short
+      - thumbnail_url
+      title: YouTubeVideoOut

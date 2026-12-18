@@ -1,6 +1,8 @@
 """FastAPI application factory."""
 
-from contextlib import asynccontextmanager
+import asyncio
+import logging
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
@@ -8,9 +10,39 @@ from sqlalchemy import inspect
 
 from app import __version__, errors
 from app.admin.routes import router as admin_router
-from app.api import channels, devices, history, library, playback, profiles, providers, system
+from app.api import channels, devices, history, library, playback, profiles, providers, system, youtube
+from app.config import get_settings
 from app.db import SessionLocal, engine
 from app.services.seed import seed_providers
+
+log = logging.getLogger("tvshuffle")
+
+
+def _youtube_refresh_all() -> None:
+    from sqlalchemy import select
+
+    from app.models import ProviderAccount
+    from app.services import engine as programming
+    from app.services import youtube as yt
+
+    with SessionLocal() as db:
+        profile_ids = set(db.scalars(select(ProviderAccount.profile_id).where(
+            ProviderAccount.connection_type == "oauth", ProviderAccount.is_active.is_(True))))
+        for pid in profile_ids:
+            try:
+                if yt.refresh_profile(db, pid):
+                    programming.regenerate_profile(db, pid)
+                    db.commit()
+            except Exception as exc:  # noqa: BLE001 - keep the loop alive; the next run retries
+                db.rollback()
+                log.warning("YouTube refresh failed for a profile: %s", exc)
+
+
+async def _youtube_loop(minutes: int) -> None:
+    while True:
+        await asyncio.sleep(60)
+        await asyncio.to_thread(_youtube_refresh_all)
+        await asyncio.sleep(max(minutes, 5) * 60 - 60)
 
 
 @asynccontextmanager
@@ -19,7 +51,13 @@ async def lifespan(_: FastAPI):
     if inspect(engine).has_table("providers"):
         with SessionLocal() as db:
             seed_providers(db)
+    settings = get_settings()
+    task = asyncio.create_task(_youtube_loop(settings.youtube_refresh_interval_minutes)) if settings.youtube_background_refresh else None
     yield
+    if task:
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
 
 
 def create_app() -> FastAPI:
@@ -30,7 +68,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     errors.install(app)
-    for module in (system, devices, profiles, providers, library, history, channels, playback):
+    for module in (system, devices, profiles, providers, library, history, channels, playback, youtube):
         app.include_router(module.router, prefix="/v1")
     app.include_router(admin_router)
 

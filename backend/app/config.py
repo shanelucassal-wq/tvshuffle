@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     admin_session_hours: int = 12
     # Set true when the backend is served over HTTPS so the admin cookie is marked Secure.
     cookie_secure: bool = False
+    # Check followed YouTube channels for new uploads in the background (every few hours, per channel).
+    youtube_background_refresh: bool = True
+    youtube_refresh_interval_minutes: int = 30
 
 
 def _local_secret() -> str:

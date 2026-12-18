@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.deps import get_device, get_profile
 from app.errors import ApiError
-from app.models import Channel, ChannelItem, Device, Episode, Profile, Show, ViewingHistory
+from app.models import Channel, ChannelItem, Device, Episode, Profile, Show, ViewingHistory, YouTubeVideo
 from app.schemas import HistoryMark, HistoryMarkShowUpTo, HistoryOut
 from app.services import engine
 from app.services import library as lib
@@ -25,7 +25,8 @@ def _episode(db: Session, episode_id: str) -> Episode:
 def advance_channels_for(db: Session, profile_id: str, ep: Episode) -> None:
     """A finished or skipped episode moves every channel item showing that show past it."""
     items = db.scalars(
-        select(ChannelItem).join(Channel).where(Channel.profile_id == profile_id, ChannelItem.source_id == ep.show_id)
+        select(ChannelItem).join(Channel).where(
+            Channel.profile_id == profile_id, ChannelItem.source_type == "show", ChannelItem.source_id == ep.show_id)
     )
     for item in items:
         engine.advance_past(db, item, profile_id, ep.id)
@@ -53,6 +54,9 @@ def history(
             if ep:
                 show = db.get(Show, ep.show_id)
                 title = f"{show.title} S{ep.season_number}E{ep.episode_number or 0}"
+        elif r.item_type == "youtube_video":
+            v = db.get(YouTubeVideo, r.item_id)
+            title = v.title if v else None
         out.append(HistoryOut(id=r.id, item_type=r.item_type, item_id=r.item_id, status=r.status, source=r.source,
                               watched_at=r.watched_at, platform=r.platform, title=title))
     return out
@@ -61,6 +65,17 @@ def history(
 @router.post("/history/mark", status_code=204)
 def mark(body: HistoryMark, profile: Profile = Depends(get_profile), device: Device = Depends(get_device),
          db: Session = Depends(get_db)) -> None:
+    if body.item_type == "youtube_video":
+        if db.get(YouTubeVideo, body.item_id) is None:
+            raise ApiError(404, "not_found", "Video not found")
+        if body.status == "unwatched":
+            lib.clear(db, profile.id, body.item_id)
+        else:
+            lib.record(db, profile, body.item_id, body.status, "user_confirmed", device, item_type="youtube_video")
+        db.flush()
+        engine.regenerate_profile(db, profile.id)
+        db.commit()
+        return
     ep = _episode(db, body.item_id)
     if body.status == "unwatched":
         lib.clear(db, profile.id, ep.id)

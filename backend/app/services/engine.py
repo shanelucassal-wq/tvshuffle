@@ -43,7 +43,17 @@ def _include_specials(db: Session, item: ChannelItem, profile_id: str) -> bool:
     return bool(entry and entry.include_specials)
 
 
-def item_episodes(db: Session, item: ChannelItem, profile_id: str) -> list[Episode]:
+def is_youtube(item: ChannelItem) -> bool:
+    return item.source_type == "youtube_channel"
+
+
+def item_episodes(db: Session, item: ChannelItem, profile_id: str) -> list:
+    """The ordered things this channel item plays: episodes of a show, or a YouTube channel's queue.
+    A YouTube queue already leaves out watched and skipped videos, so it always starts at the front."""
+    if is_youtube(item):
+        from app.services.youtube import channel_queue  # local import: youtube imports models only
+
+        return channel_queue(db, profile_id, item.source_id)
     return ordered_episodes(db, item.source_id, _include_specials(db, item, profile_id))
 
 
@@ -52,6 +62,9 @@ def skip_watched(item: ChannelItem) -> bool:
 
 
 def ensure_cursor(db: Session, item: ChannelItem, profile_id: str) -> Cursor:
+    if item.cursor is None and is_youtube(item):
+        item.cursor = Cursor(profile_id=profile_id, channel_item_id=item.id, next_episode_id=None, finished=False)
+        db.flush()
     if item.cursor is None:
         eps = item_episodes(db, item, profile_id)
         item.cursor = Cursor(profile_id=profile_id, channel_item_id=item.id,
@@ -80,6 +93,8 @@ def set_cursor_index(cursor: Cursor, eps: list[Episode], index: int) -> None:
 
 def advance_past(db: Session, item: ChannelItem, profile_id: str, episode_id: str) -> None:
     """After an episode is completed or skipped, move the cursor past it (never backwards)."""
+    if is_youtube(item):
+        return  # watched/skipped videos drop out of the queue by themselves
     cursor = ensure_cursor(db, item, profile_id)
     eps = item_episodes(db, item, profile_id)
     ids = [e.id for e in eps]
@@ -90,7 +105,7 @@ def advance_past(db: Session, item: ChannelItem, profile_id: str, episode_id: st
 
 @dataclass
 class _Seq:
-    eps: list[Episode]
+    eps: list  # Episode or YouTubeVideo: anything with .id and .runtime_minutes
     idx: int
     watched: set[str] = field(default_factory=set)
 
@@ -166,7 +181,7 @@ def regenerate_channel(db: Session, channel: Channel, now: datetime | None = Non
         eps = item_episodes(db, item, channel.profile_id)
         cur = ensure_cursor(db, item, channel.profile_id)
         w = watched_ids(db, channel.profile_id, [e.id for e in eps]) if skip_watched(item) else set()
-        seqs[item.id] = _Seq(eps, cursor_index(eps, cur), w)
+        seqs[item.id] = _Seq(eps, 0 if is_youtube(item) else cursor_index(eps, cur), w)
     for s in pending_kept:
         if s.channel_item_id in seqs:
             seqs[s.channel_item_id].consume(s.item_id)
@@ -195,7 +210,7 @@ def regenerate_channel(db: Session, channel: Channel, now: datetime | None = Non
         for item, ep, s_at, e_at in slots:
             db.add(ScheduleItem(
                 schedule_id=sch.id, channel_item_id=item.id, block_start=start, starts_at=s_at,
-                ends_at_estimated=e_at, item_type="episode", item_id=ep.id, state="planned",
+                ends_at_estimated=e_at, item_type="youtube_video" if is_youtube(item) else "episode", item_id=ep.id, state="planned",
                 generation=sch.generation,
             ))
     db.flush()

@@ -19,6 +19,7 @@ from app.errors import ApiError
 from app.models import Device, Profile, User
 from app.security import hash_secret, read_session, sign_session, verify_secret
 from app.services import pairing as pairing_service
+from app.services import youtube as yt
 
 router = APIRouter(prefix="/admin", include_in_schema=False)
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
@@ -64,7 +65,7 @@ def dashboard(request: Request, db: Session = Depends(get_db), msg: str | None =
     profiles = db.scalars(select(Profile).where(Profile.user_id == owner.id, Profile.deleted_at.is_(None))).all()
     return _render(
         request, "dashboard.html", owner=owner, devices=devices, profiles=profiles,
-        pending=pairing_service.pending(db), msg=msg, err=err,
+        pending=pairing_service.pending(db), msg=msg, err=err, yt_configured=yt.client_config(db) is not None,
     )
 
 
@@ -147,3 +148,16 @@ def revoke(device_id: str, request: Request, db: Session = Depends(get_db)):
         device.revoked_at, device.token_hash = utcnow(), None
         db.commit()
     return RedirectResponse("/admin?msg=Device removed", status_code=303)
+
+
+@router.post("/youtube")
+def youtube_client(request: Request, client_id: str = Form(...), client_secret: str = Form(...), db: Session = Depends(get_db)):
+    """Save the Google OAuth client (type: TVs and Limited Input devices). The secret is stored encrypted."""
+    owner = _owner(request, db)
+    if owner is None:
+        return RedirectResponse("/admin/login", status_code=303)
+    try:
+        yt.save_client_config(db, client_id, client_secret)
+    except ApiError as exc:
+        return RedirectResponse(f"/admin?err={exc.message}", status_code=303)
+    return RedirectResponse("/admin?msg=YouTube is set up. Connect your account from the TV.", status_code=303)

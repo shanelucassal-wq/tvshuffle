@@ -241,7 +241,7 @@ class ShowDetail(BaseModel):
 
 # ---------- history ----------
 class HistoryMark(BaseModel):
-    item_type: Literal["episode"] = "episode"
+    item_type: Literal["episode", "youtube_video"] = "episode"
     item_id: str
     status: Literal["completed", "skipped", "unwatched"]
 
@@ -263,8 +263,8 @@ class HistoryOut(BaseModel):
 
 # ---------- channels ----------
 class ChannelItemIn(BaseModel):
-    source_type: Literal["show"] = "show"
-    source_id: str = Field(description="Show id (must be in the profile's library)")
+    source_type: Literal["show", "youtube_channel"] = "show"
+    source_id: str = Field(description="Show id (in the profile's library) or YouTube channel id (followed by the profile)")
     chronology_mode: Literal["broadcast", "story", "franchise"] = "broadcast"
     weight: int = Field(1, ge=1, le=10)
     block_size: int = Field(1, ge=1, le=20)
@@ -291,6 +291,7 @@ class ChannelItemOut(BaseModel):
     skip_watched: bool
     next_episode: EpisodeBrief | None
     finished: bool
+    next_video_title: str | None = None
 
 
 class ScheduleIn(BaseModel):
@@ -360,16 +361,18 @@ class CursorJump(BaseModel):
 
 # ---------- guide / slots ----------
 class SlotItem(BaseModel):
-    type: Literal["episode"]
+    type: Literal["episode", "youtube_video"]
     id: str
-    show_id: str
-    show: str
-    season: int
+    show_id: str = Field(description="Show id, or YouTube channel id for videos")
+    show: str = Field(description="Show title, or YouTube channel title for videos")
+    season: int | None
     episode: int | None
     title: str | None
     runtime_minutes: int | None
     provider: str | None
     provider_name: str | None
+    youtube_video_id: str | None = None
+    thumbnail_url: str | None = None
 
 
 class Slot(BaseModel):
@@ -393,6 +396,7 @@ class Guide(BaseModel):
 class PlaybackPlan(BaseModel):
     type: Literal["in_app", "deep_link", "open_app", "manual"]
     android_package: str | None = None
+    youtube_video_id: str | None = Field(None, description="For in_app YouTube playback with the official embedded player")
     verified: bool = False
     instructions: dict[str, Any] | None = None
 
@@ -403,7 +407,7 @@ class PlaybackResolve(BaseModel):
 
 
 class SessionStart(BaseModel):
-    item_type: Literal["episode"] = "episode"
+    item_type: Literal["episode", "youtube_video"] | None = Field(None, description="Detected from item_id when omitted")
     item_id: str
     slot_id: str | None = None
     plan_type: Literal["in_app", "deep_link", "open_app", "manual"]
@@ -415,6 +419,7 @@ class SessionOut(BaseModel):
 
 class SessionOutcome(BaseModel):
     outcome: Literal["completed", "partial", "abandoned"]
+    reported_by: Literal["user", "player"] = Field("user", description="'player' when TVShuffle's own player saw the video end")
 
 
 class PendingConfirmation(BaseModel):
@@ -437,3 +442,77 @@ class Home(BaseModel):
     channels: list[HomeChannel]
     pending_confirmation: PendingConfirmation | None
     timezone: str
+
+
+# ---------- YouTube ----------
+class YouTubeStatus(BaseModel):
+    configured: bool = Field(description="The owner has added a Google OAuth client on the admin page")
+    connected: bool
+    follows: int
+    last_checked: datetime | None
+    quota_note: str
+
+
+class YouTubeSignInStart(BaseModel):
+    user_code: str
+    verification_url: str
+    expires_in: int
+    interval: int
+
+
+class YouTubeSignInPoll(BaseModel):
+    status: Literal["pending", "connected", "denied", "expired"]
+
+
+class YouTubeChannelOut(BaseModel):
+    id: str
+    youtube_id: str
+    title: str
+    thumbnail_url: str | None
+    followed: bool
+
+
+class YouTubeFollowIn(BaseModel):
+    youtube_id: str | None = Field(None, description="Channel id (UC...)")
+    handle: str | None = Field(None, description="Channel handle, e.g. @veritasium")
+
+
+class YouTubeFollowUpdate(BaseModel):
+    sort_order: Literal["newest", "oldest"] | None = None
+    exclude_shorts: bool | None = None
+    max_videos: int | None = Field(None, ge=1, le=50)
+    active: bool | None = None
+    priority: int | None = Field(None, ge=0, le=1000)
+
+
+class YouTubeFollowOut(BaseModel):
+    id: str
+    channel: YouTubeChannelOut
+    sort_order: str
+    exclude_shorts: bool
+    max_videos: int
+    active: bool
+    priority: int
+    last_checked: datetime | None
+    queued: int
+
+
+class YouTubeVideoOut(BaseModel):
+    id: str
+    youtube_id: str
+    title: str
+    channel_id: str
+    channel: str
+    published_at: datetime
+    duration_seconds: int | None
+    is_short: bool
+    thumbnail_url: str | None
+    status: Literal["unwatched", "started", "in_progress", "completed", "skipped"] = "unwatched"
+
+
+class YouTubeProgress(BaseModel):
+    status: Literal["started", "completed", "skipped", "unwatched"]
+
+
+class YouTubeRefreshOut(BaseModel):
+    new_videos: int

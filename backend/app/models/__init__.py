@@ -11,6 +11,7 @@ from app.models.programming import (
     ScheduleItem,
     ViewingHistory,
 )
+from app.models.youtube import AppSetting, StoredSecret, YouTubeChannel, YouTubeFollow, YouTubeVideo
 from app.models.providers import Provider, ProviderAccount, ProviderCapability, ProviderLinkTemplate
 
 __all__ = [
@@ -34,4 +35,9 @@ __all__ = [
     "ProviderLinkTemplate",
     "User",
     "UserPreference",
+    "AppSetting",
+    "StoredSecret",
+    "YouTubeChannel",
+    "YouTubeFollow",
+    "YouTubeVideo",
 ]

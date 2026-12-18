@@ -26,6 +26,22 @@
   {% else %}<p class="muted">No TVs paired yet.</p>{% endif %}
 </section>
 <section>
+  <h2>YouTube</h2>
+  {% if yt_configured %}
+  <p>Set up. Connect a YouTube account from the YouTube screen on the TV.</p>
+  <details><summary class="muted">Replace the Google client</summary>
+  {% else %}
+  <p class="muted">Paste the Client ID and Client secret from your free Google Cloud project
+  (OAuth client type "TVs and Limited Input devices", YouTube Data API v3 enabled). See docs/YOUTUBE-SETUP.md.</p>
+  {% endif %}
+  <form method="post" action="/admin/youtube">
+    <label>Client ID</label><input name="client_id" required autocomplete="off" placeholder="....apps.googleusercontent.com">
+    <label>Client secret</label><input name="client_secret" type="password" required autocomplete="off">
+    <button type="submit">Save</button>
+  </form>
+  {% if yt_configured %}</details>{% endif %}
+</section>
+<section>
   <h2>Profiles</h2>
   <p>{% for p in profiles %}{{ p.name }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
   <p class="muted">Profiles are managed from the TV apps.</p>

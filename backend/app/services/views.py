@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import utcnow
-from app.models import Channel, ChannelItem, Episode, LibraryEntry, Provider, Schedule, ScheduleItem, Show
+from app.models import Channel, ChannelItem, Episode, LibraryEntry, Provider, Schedule, ScheduleItem, Show, YouTubeChannel, YouTubeVideo
 from app.schemas import ChannelItemOut, ChannelOut, EpisodeBrief, ScheduleOut, Slot, SlotItem
 from app.security import as_utc
 from app.services import engine
@@ -30,6 +30,16 @@ class SlotBuilder:
         self._sched[s.schedule_id] = sch
         ch = self._channels.get(sch.channel_id) or self.db.get(Channel, sch.channel_id)
         self._channels[sch.channel_id] = ch
+        base = dict(id=s.id, channel_id=ch.id, channel=ch.name, schedule_id=sch.id,
+                    starts_at=as_utc(s.starts_at), ends_at_estimated=as_utc(s.ends_at_estimated),
+                    state=s.state, generation=s.generation)
+        if s.item_type == "youtube_video":
+            v = self.db.get(YouTubeVideo, s.item_id)
+            ytc = self.db.get(YouTubeChannel, v.channel_id)
+            return Slot(**base, item=SlotItem(
+                type="youtube_video", id=v.id, show_id=ytc.id, show=ytc.title, season=None, episode=None, title=v.title,
+                runtime_minutes=v.runtime_minutes, provider="youtube", provider_name="YouTube",
+                youtube_video_id=v.youtube_id, thumbnail_url=v.thumbnail_url))
         ep = self.db.get(Episode, s.item_id)
         show = self.db.get(Show, ep.show_id)
         prov = self.provider_for_show(show.id)
@@ -71,6 +81,15 @@ def schedule_out(s: Schedule) -> ScheduleOut:
 
 
 def item_out(db: Session, item: ChannelItem, profile_id: str) -> ChannelItemOut:
+    if engine.is_youtube(item):
+        ytc = db.get(YouTubeChannel, item.source_id)
+        q = engine.item_episodes(db, item, profile_id)
+        return ChannelItemOut(
+            id=item.id, position=item.position, source_type=item.source_type, source_id=item.source_id,
+            title=f"{ytc.title} (YouTube)" if ytc else "(removed YouTube channel)", chronology_mode=item.chronology_mode,
+            weight=item.weight, block_size=item.block_size, status=item.status, skip_watched=True,
+            next_episode=None, finished=not q, next_video_title=q[0].title if q else None,
+        )
     show = db.get(Show, item.source_id)
     cur = engine.ensure_cursor(db, item, profile_id)
     eps = engine.item_episodes(db, item, profile_id)

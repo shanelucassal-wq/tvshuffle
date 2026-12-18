@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from app.db import get_db, utcnow
 from app.deps import get_profile
 from app.errors import ApiError
-from app.models import Channel, ChannelItem, Episode, LibraryEntry, Profile, Schedule
+from app.models import Channel, ChannelItem, Episode, LibraryEntry, Profile, Schedule, YouTubeFollow
 from app.schemas import (
     ChannelIn,
     ChannelItemIn,
@@ -105,14 +105,20 @@ def delete_channel(channel_id: str, profile: Profile = Depends(get_profile), db:
 @router.post("/channels/{channel_id}/items", response_model=ChannelOut, status_code=201)
 def add_item(channel_id: str, body: ChannelItemIn, profile: Profile = Depends(get_profile), db: Session = Depends(get_db)) -> ChannelOut:
     ch = get_channel(db, profile, channel_id)
-    entry = db.scalar(select(LibraryEntry).where(
-        LibraryEntry.profile_id == profile.id, LibraryEntry.show_id == body.source_id, LibraryEntry.status != "removed"))
-    if entry is None:
-        raise ApiError(422, "not_in_library", "Add the show to My Shows first")
+    if body.source_type == "youtube_channel":
+        followed = db.scalar(select(YouTubeFollow).where(
+            YouTubeFollow.profile_id == profile.id, YouTubeFollow.channel_id == body.source_id))
+        if followed is None:
+            raise ApiError(422, "not_followed", "Add the YouTube channel on the YouTube screen first")
+    else:
+        entry = db.scalar(select(LibraryEntry).where(
+            LibraryEntry.profile_id == profile.id, LibraryEntry.show_id == body.source_id, LibraryEntry.status != "removed"))
+        if entry is None:
+            raise ApiError(422, "not_in_library", "Add the show to My Shows first")
     if len(ch.items) >= MAX_ITEMS:
         raise ApiError(409, "limit_reached", f"A channel can have at most {MAX_ITEMS} shows")
     pos = max((i.position for i in ch.items), default=-1) + 1
-    item = ChannelItem(channel_id=ch.id, position=pos, source_type="show", source_id=body.source_id,
+    item = ChannelItem(channel_id=ch.id, position=pos, source_type=body.source_type, source_id=body.source_id,
                        chronology_mode=body.chronology_mode, weight=body.weight, block_size=body.block_size,
                        progression_rule_json={"skip_watched": body.skip_watched})
     db.add(item)
@@ -163,6 +169,8 @@ def jump_cursor(channel_id: str, item_id: str, body: CursorJump, profile: Profil
     """Manual override: make this show continue from a specific episode."""
     ch = get_channel(db, profile, channel_id)
     item = get_item(db, ch, item_id)
+    if engine.is_youtube(item):
+        raise ApiError(422, "validation_error", "YouTube channels always play their newest unwatched videos")
     eps = engine.item_episodes(db, item, profile.id)
     ids = [e.id for e in eps]
     if body.episode_id not in ids:

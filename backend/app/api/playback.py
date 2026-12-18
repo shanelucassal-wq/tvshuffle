@@ -26,6 +26,8 @@ from app.models import (
     Schedule,
     ScheduleItem,
     Show,
+    YouTubeChannel,
+    YouTubeVideo,
 )
 from app.schemas import (
     Guide,
@@ -57,6 +59,20 @@ def own_slot(db: Session, profile: Profile, slot_id: str) -> ScheduleItem:
     return s
 
 
+def find_item(db: Session, item_id: str) -> tuple[str, Episode | YouTubeVideo]:
+    ep = db.get(Episode, item_id)
+    if ep is not None:
+        return "episode", ep
+    v = db.get(YouTubeVideo, item_id)
+    if v is not None:
+        return "youtube_video", v
+    raise ApiError(404, "not_found", "Item not found")
+
+
+def item_label(db: Session, kind: str, item) -> str:
+    return episode_label(db, item) if kind == "episode" else item.title
+
+
 def episode_label(db: Session, ep: Episode) -> str:
     show = db.get(Show, ep.show_id)
     num = f"S{ep.season_number}E{ep.episode_number}" if ep.episode_number is not None else f"S{ep.season_number} special"
@@ -85,8 +101,12 @@ def pending_confirmation(db: Session, profile: Profile) -> PendingConfirmation |
     )
     if s is None:
         return None
-    ep = db.get(Episode, s.item_id)
-    return PendingConfirmation(session_id=s.id, title=episode_label(db, ep) if ep else "your last show", slot_id=s.schedule_item_id)
+    try:
+        kind, it = find_item(db, s.item_id)
+        title = item_label(db, kind, it)
+    except ApiError:
+        title = "your last show"
+    return PendingConfirmation(session_id=s.id, title=title, slot_id=s.schedule_item_id)
 
 
 @router.get("/home", response_model=Home)
@@ -117,10 +137,11 @@ def skip_slot(slot_id: str, profile: Profile = Depends(get_profile), device: Dev
     if s.state in ("completed", "skipped"):
         raise ApiError(409, "conflict", f"Slot is already {s.state}")
     s.state = "skipped"
-    ep = db.get(Episode, s.item_id)
-    lib.record(db, profile, ep.id, "skipped", "user_confirmed", device, schedule_item_id=s.id)
+    kind, it = find_item(db, s.item_id)
+    lib.record(db, profile, it.id, "skipped", "user_confirmed", device, schedule_item_id=s.id, item_type=kind)
     db.flush()
-    advance_channels_for(db, profile.id, ep)
+    if kind == "episode":
+        advance_channels_for(db, profile.id, it)
     engine.regenerate_profile(db, profile.id)
     db.commit()
     build = SlotBuilder(db, profile.id)
@@ -130,12 +151,14 @@ def skip_slot(slot_id: str, profile: Profile = Depends(get_profile), device: Dev
 
 @router.get("/playback/resolve", response_model=PlaybackResolve)
 def resolve(
-    item_id: str, platform: Platform, item_type: str = "episode",
+    item_id: str, platform: Platform, item_type: str | None = None,
     profile: Profile = Depends(get_profile), db: Session = Depends(get_db),
 ) -> PlaybackResolve:
-    ep = db.get(Episode, item_id)
-    if ep is None or item_type != "episode":
+    kind, ep = find_item(db, item_id)
+    if item_type and item_type != kind:
         raise ApiError(404, "not_found", "Item not found")
+    if kind == "youtube_video":
+        return _resolve_youtube(db, ep, platform)
     show = db.get(Show, ep.show_id)
     entry = db.scalar(select(LibraryEntry).where(LibraryEntry.profile_id == profile.id, LibraryEntry.show_id == show.id))
     prov = entry.preferred_provider if entry else None
@@ -160,11 +183,37 @@ def resolve(
     return PlaybackResolve(plans=plans, capability_summary=summarize(prov, cap))
 
 
+def _resolve_youtube(db: Session, v: YouTubeVideo, platform: str) -> PlaybackResolve:
+    ytc = db.get(YouTubeChannel, v.channel_id)
+    manual = PlaybackPlan(type="manual", instructions={
+        "app": "YouTube", "show": ytc.title, "episode_title": v.title,
+        "text": f"Open the YouTube app and search for \"{v.title}\" from {ytc.title}.",
+    })
+    if platform in ("android_tv", "google_tv"):
+        return PlaybackResolve(
+            plans=[PlaybackPlan(type="in_app", youtube_video_id=v.youtube_id, verified=False), manual],
+            capability_summary="Plays inside TVShuffle with YouTube's own player, then moves on to the next program.")
+    return PlaybackResolve(plans=[manual], capability_summary=(
+        "Roku can't play YouTube inside another app, and Roku rules don't let TVShuffle open the YouTube app. "
+        "Watch it in the YouTube app, then tell TVShuffle you finished."))
+
+
+@router.get("/playback/next", response_model=Slot | None)
+def next_slot(channel_id: str, profile: Profile = Depends(get_profile), db: Session = Depends(get_db)) -> Slot | None:
+    """The next unplayed program on a channel: what an automatic player should play after the current one."""
+    now = utcnow()
+    for s in slots_for_profile(db, profile.id, now, now + timedelta(days=8), states=("planned",)):
+        sch = db.get(Schedule, s.schedule_id)
+        if sch.channel_id == channel_id:
+            return SlotBuilder(db, profile.id)(s)
+    return None
+
+
 @router.post("/playback/sessions", response_model=SessionOut, status_code=201)
 def start_session(body: SessionStart, profile: Profile = Depends(get_profile), device: Device = Depends(get_device),
                   db: Session = Depends(get_db)) -> SessionOut:
-    ep = db.get(Episode, body.item_id)
-    if ep is None:
+    kind, ep = find_item(db, body.item_id)
+    if body.item_type and body.item_type != kind:
         raise ApiError(404, "not_found", "Item not found")
     slot = own_slot(db, profile, body.slot_id) if body.slot_id else None
     if slot and slot.item_id != ep.id:
@@ -173,11 +222,11 @@ def start_session(body: SessionStart, profile: Profile = Depends(get_profile), d
     for old in db.scalars(select(PlaybackSession).where(PlaybackSession.profile_id == profile.id, PlaybackSession.outcome.is_(None))):
         old.outcome, old.ended_at = "unknown", utcnow()
     sess = PlaybackSession(profile_id=profile.id, device_id=device.id, schedule_item_id=slot.id if slot else None,
-                           item_type="episode", item_id=ep.id, plan_type=body.plan_type, started_at=utcnow())
+                           item_type=kind, item_id=ep.id, plan_type=body.plan_type, started_at=utcnow())
     db.add(sess)
     if slot and slot.state == "planned":
         slot.state = "playing"
-    lib.record(db, profile, ep.id, "started", "inferred", device, schedule_item_id=slot.id if slot else None)
+    lib.record(db, profile, ep.id, "started", "inferred", device, schedule_item_id=slot.id if slot else None, item_type=kind)
     db.commit()
     return SessionOut(session_id=sess.id)
 
@@ -191,16 +240,18 @@ def session_outcome(session_id: str, body: SessionOutcome, profile: Profile = De
         raise ApiError(404, "not_found", "Session not found")
     sess.outcome, sess.ended_at = body.outcome, utcnow()
     slot = db.get(ScheduleItem, sess.schedule_item_id) if sess.schedule_item_id else None
-    ep = db.get(Episode, sess.item_id)
+    kind, ep = find_item(db, sess.item_id)
+    source = "player_reported" if body.reported_by == "player" else "user_confirmed"
     if body.outcome == "completed":
-        lib.record(db, profile, ep.id, "completed", "user_confirmed", device, schedule_item_id=slot.id if slot else None)
+        lib.record(db, profile, ep.id, "completed", source, device, schedule_item_id=slot.id if slot else None, item_type=kind)
         if slot:
             slot.state = "completed"
         db.flush()
-        advance_channels_for(db, profile.id, ep)
+        if kind == "episode":
+            advance_channels_for(db, profile.id, ep)
     else:
         if body.outcome == "partial":
-            lib.record(db, profile, ep.id, "in_progress", "user_confirmed", device, schedule_item_id=slot.id if slot else None)
+            lib.record(db, profile, ep.id, "in_progress", source, device, schedule_item_id=slot.id if slot else None, item_type=kind)
         if slot and slot.state == "playing":
             slot.state = "planned"
     db.flush()
