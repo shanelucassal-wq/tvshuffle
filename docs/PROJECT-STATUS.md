@@ -1,9 +1,17 @@
 # TVShuffle Project Status
 
 **Last updated:** 2026-12-18
-**Current phase:** Phase 2 (programming engine) built on 2026-12-18; waiting for the owner's device test. Phase 1 complete on 2026-12-18.
+**Current phase:** Phase 2 complete (device-tested 2026-12-18). Waiting for owner approval to start Phase 3 (YouTube). Phase 1 complete on 2026-12-18.
 
-## Phase 2 (built, automated tests passing, not yet tested on the owner's TVs)
+## Phase 2 device test (2026-12-18, owner's TVs): PASSED
+
+* Backend 0.2.0 on the owner's PC reached live TVmaze: searched and imported Survivor (744 episodes, suggested Paramount+) and The Blacklist (218 episodes, suggested Peacock).
+* Android TV (TVision box, app 0.2.1): created "My Evening Channel" with both shows; Watch opened the Peacock app (package `com.peacocktv.peacockandroid` confirmed on this device); returning showed "Did you finish?"; "Yes" advanced The Blacklist to S1E2 and Home moved to Survivor S1E1.
+* Roku (TCL 43S310R, channel 0.2.0): showed the same channel and the same progress (cross-device sync confirmed).
+* Not yet exercised on devices: skip, start-time change, weekly/continuous schedules, the Roku watch flow. Covered by automated tests only.
+* Lesson: Windows "Extract All" over an existing folder can skip files; the old 0.1.0 server kept running until the zip was re-extracted with "Replace the files".
+
+## Phase 2 features
 
 * My Shows: search and import shows from TVmaze (free, no key, CC BY-SA attribution shown), episodes with watched status, provider suggestion from the show's network (user can change), remove.
 * Viewing history: mark watched / skipped / unwatched, "watched up to here", history list.

@@ -4,6 +4,10 @@ All notable changes to TVShuffle are recorded here.
 
 ## [Unreleased]
 
+### 2026-12-18: Phase 2 device test passed
+* Live TVmaze search/import, channel creation, Peacock app hand-off, "Did you finish?" and episode advance verified on the TVision Android TV box; Roku shows the same progress.
+* Android 0.2.2 (not yet delivered): search errors now show inside the search dialog instead of hanging on "Searching".
+
 ### 2026-12-18: Phase 2 programming engine (v0.2.0)
 * Backend: migration 0002 (shows, seasons, episodes, library entries, channels, channel items, cursors, schedules, schedule items, viewing history, playback sessions); TVmaze importer; library, history, channel, schedule, guide, home, slot-skip and playback endpoints; Android app package data for 11 providers (unverified).
 * Android TV and Roku apps: Home, My Shows, My Channels, Schedule; app hand-off (Android) or instructions (Roku); "Did you finish?" prompt.
