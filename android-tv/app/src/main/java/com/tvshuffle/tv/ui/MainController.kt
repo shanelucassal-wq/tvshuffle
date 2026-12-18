@@ -5,6 +5,8 @@ import android.content.Intent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.tvshuffle.tv.autopilot.Autopilot
+import com.tvshuffle.tv.autopilot.Handoff
 import com.tvshuffle.tv.data.ApiException
 import com.tvshuffle.tv.data.Channel
 import com.tvshuffle.tv.data.Home
@@ -117,7 +119,11 @@ class MainController(private val api: TvShuffleApi, private val scope: Coroutine
                 val pm = context.packageManager
                 val intent = pm.getLeanbackLaunchIntentForPackage(plan.androidPackage)
                     ?: pm.getLaunchIntentForPackage(plan.androidPackage) ?: continue
-                api.startSession(SessionStart(itemId = slot.item.id, slotId = slot.id, planType = "open_app"))
+                val sess = api.startSession(SessionStart(itemId = slot.item.id, slotId = slot.id, planType = "open_app"))
+                if (Autopilot.enabled) {
+                    Autopilot.begin(context, Handoff(sess.sessionId, slot.channelId, plan.androidPackage, slot.item.label(),
+                        slot.item.runtimeMinutes ?: 30, System.currentTimeMillis()))
+                }
                 message = "Opening ${slot.item.providerName ?: "the app"}: find ${slot.item.label()}" +
                     (slot.item.title?.let { " ($it)" } ?: "")
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -132,9 +138,28 @@ class MainController(private val api: TvShuffleApi, private val scope: Coroutine
         }
     }
 
+    /** Start a channel's next program now (and, in TVShuffle Auto, keep going by itself). */
+    fun playChannel(context: Context, ch: Channel) = launchSafe {
+        val slot = api.nextSlot(ch.id)
+        if (slot == null) message = "Nothing left to play on ${ch.name}." else watch(context, slot)
+    }
+
+    /** TVShuffle Auto: the show we handed off to has ended. Record it, then start the channel's next program. */
+    fun autoContinue(context: Context, channelId: String, finishedSession: String?) = launchSafe {
+        overlay = null
+        if (finishedSession != null) {
+            dismissedSession = finishedSession
+            runCatching { api.outcome(finishedSession, "completed", reportedBy = "player") }
+        }
+        val slot = api.nextSlot(channelId)
+        if (slot == null) { message = "That's the end of the lineup."; refresh(); return@launchSafe }
+        watch(context, slot)
+    }
+
     fun answer(pending: PendingConfirmation, outcome: String?) = launchSafe {
         overlay = null
         if (outcome == null) { dismissedSession = pending.sessionId; return@launchSafe }
+        Autopilot.cancel(pending.sessionId)
         api.outcome(pending.sessionId, outcome)
         refreshHome()
     }

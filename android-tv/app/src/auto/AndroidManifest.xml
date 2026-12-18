@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Lets Autopilot bring TVShuffle back to the front when a show ends (Android blocks this otherwise).
+         On Android TV it is granted with adb: appops set <package> SYSTEM_ALERT_WINDOW allow -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <application>
+        <!-- Notification access is how Android lets an app read other apps' "now playing" state
+             (MediaSessionManager). Granted with adb: cmd notification allow_listener <package>/<this class> -->
+        <service
+            android:name="com.tvshuffle.tv.autopilot.MediaWatcher"
+            android:exported="true"
+            android:label="@string/brand_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

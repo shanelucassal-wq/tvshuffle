@@ -153,8 +153,10 @@ private fun SlotCard(c: MainController, slot: Slot, big: Boolean = false) {
 private fun HomeTab(c: MainController) {
     LaunchedEffect(Unit) { c.refreshHome() }
     val h = c.home
+    val hint = com.tvshuffle.tv.autopilot.Autopilot.setupHint(LocalContext.current)
     LazyColumn {
         item {
+            hint?.let { Text(it, color = MaterialTheme.colorScheme.secondary, modifier = Modifier.padding(top = 8.dp)) }
             Heading("Now")
             if (h?.now != null) SlotCard(c, h.now, big = true)
             else Muted("Nothing scheduled yet. Add shows in My Shows, then make a channel in My Channels.")
@@ -251,7 +253,9 @@ private fun ChannelBlock(c: MainController, ch: Channel) {
             }
         }
         Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(onClick = { c.pickShow(ch) }) { Text("Add show") }
+            val context = LocalContext.current
+            Button(onClick = { c.playChannel(context, ch) }) { Text("Play channel") }
+            OutlinedButton(onClick = { c.pickShow(ch) }) { Text("Add show") }
             OutlinedButton(onClick = { c.pickYouTube(ch) }) { Text("Add YouTube") }
             OutlinedButton(onClick = { c.overlay = Overlay.PickTime(ch) }) { Text("Start time") }
             OutlinedButton(onClick = { c.deleteChannel(ch) }) { Text("Delete channel") }

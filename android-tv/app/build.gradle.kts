@@ -14,8 +14,26 @@ android {
         applicationId = "com.tvshuffle.tv"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.3.0"
+        versionCode = 5
+        versionName = "0.3.1"
+    }
+
+    // Two editions from one codebase, installable side by side:
+    //  standard = TVShuffle, follows every service's rules (hand-off + "Did you finish?").
+    //  auto     = TVShuffle Auto, personal build with Autopilot: watches Android's "now playing" information
+    //             to notice when a show ends and opens the next program by itself. Not for app stores.
+    flavorDimensions += "edition"
+    productFlavors {
+        create("standard") {
+            dimension = "edition"
+            buildConfigField("boolean", "AUTOPILOT", "false")
+        }
+        create("auto") {
+            dimension = "edition"
+            applicationIdSuffix = ".auto"
+            versionNameSuffix = "-auto"
+            buildConfigField("boolean", "AUTOPILOT", "true")
+        }
     }
 
     signingConfigs {

@@ -89,6 +89,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun goHome(me: Me, profile: Profile) {
         main = MainController(TvShuffleApi(serverUrl, token, profile.id), viewModelScope, "android_tv")
         _screen.value = Screen.Home(me, profile)
+        pendingContinue?.let { (ch, sess) -> pendingContinue = null; main?.autoContinue(getApplication(), ch, sess) }
+    }
+
+    private var pendingContinue: Pair<String, String?>? = null
+
+    /** TVShuffle Auto: Autopilot brought the app back because a show ended. */
+    fun autoContinue(channelId: String, finishedSession: String?) {
+        val m = main
+        if (m != null && _screen.value is Screen.Home) m.autoContinue(getApplication(), channelId, finishedSession)
+        else pendingContinue = channelId to finishedSession
     }
 
     fun onResume() {
