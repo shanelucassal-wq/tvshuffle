@@ -72,7 +72,11 @@ class MainController(private val api: TvShuffleApi, private val scope: Coroutine
     var ytStatus by mutableStateOf<YouTubeStatus?>(null)
     var ytFollows by mutableStateOf<List<YouTubeFollow>>(emptyList())
     var ytQueue by mutableStateOf<List<YouTubeVideo>>(emptyList())
-    var player by mutableStateOf<PlayerState?>(null)
+    private var playerState by mutableStateOf<PlayerState?>(null)
+    /** Setting this drives the full-screen player activity through PlayerBridge. */
+    var player: PlayerState?
+        get() = playerState
+        set(value) { playerState = value; PlayerBridge.videoId.value = value?.current?.youtubeId }
     private var dismissedSession: String? = null
     private var signInJob: Job? = null
 

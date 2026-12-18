@@ -88,17 +88,18 @@ private fun Heading(text: String) {
 
 @Composable
 fun MainScreen(c: MainController, profileName: String, onSwitchProfile: () -> Unit) {
-    val p = c.player
-    if (p != null) {
-        val context = LocalContext.current
-        YouTubePlayerScreen(
-            videoId = p.current.youtubeId,
-            onEnded = { c.onVideoEnded(context) },
-            onError = { code -> c.onVideoError(context, code) },
-            onNext = { c.onNextPressed(context) },
-            onExit = { c.exitPlayer() },
-        )
-        return
+    val playing = c.player != null
+    val ctx = LocalContext.current
+    LaunchedEffect(playing) {
+        if (playing) {
+            PlayerBridge.listener = object : PlayerBridge.Listener {
+                override fun onEnded() { c.onVideoEnded(ctx) }
+                override fun onError(code: Int) { c.onVideoError(ctx, code) }
+                override fun onNext() { c.onNextPressed(ctx) }
+                override fun onExit() { c.exitPlayer() }
+            }
+            PlayerBridge.show(ctx)
+        }
     }
     val first = remember { FocusRequester() }
     Column(Modifier.fillMaxSize()) {
