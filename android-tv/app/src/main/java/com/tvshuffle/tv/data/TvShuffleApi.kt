@@ -51,6 +51,8 @@ class TvShuffleApi(
         post("/channels/$channelId/items", ChannelItemIn(sourceId, sourceType))
     suspend fun removeFromChannel(channelId: String, itemId: String): Channel =
         send<Unit?, Channel>("DELETE", "/channels/$channelId/items/$itemId", null)
+    suspend fun reorderChannel(channelId: String, itemIds: List<String>): Channel =
+        send("PUT", "/channels/$channelId/items/order", ReorderRequest(itemIds))
     suspend fun setStartTime(scheduleId: String, time: String): ScheduleOut =
         send("PATCH", "/schedules/$scheduleId", ScheduleUpdate(time))
     suspend fun skipSlot(slotId: String): Guide = post("/slots/$slotId/skip", emptyMap<String, String>())

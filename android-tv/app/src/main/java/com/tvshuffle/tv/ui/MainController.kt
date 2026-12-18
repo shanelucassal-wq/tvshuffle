@@ -251,6 +251,18 @@ class MainController(
 
     fun removeFromChannel(c: Channel, itemId: String) = launchSafe { api.removeFromChannel(c.id, itemId); channels = api.channels() }
 
+    /** Move a show up (-1) or down (+1) in the channel. The backend re-plans tonight right away. */
+    fun moveInChannel(c: Channel, index: Int, delta: Int) {
+        val target = index + delta
+        if (target !in c.items.indices) return
+        val ids = c.items.map { it.id }.toMutableList()
+        ids.add(target, ids.removeAt(index))
+        launchSafe {
+            val updated = api.reorderChannel(c.id, ids)
+            channels = channels.map { if (it.id == updated.id) updated else it }
+        }
+    }
+
     fun setTime(c: Channel, time: String) = launchSafe {
         overlay = null
         c.schedules.firstOrNull()?.let { api.setStartTime(it.id, time) }

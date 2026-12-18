@@ -23,6 +23,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -243,15 +244,22 @@ private fun ChannelBlock(c: MainController, ch: Channel) {
         val sched = ch.schedules.firstOrNull()
         Text(ch.name, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
         Muted(sched?.let { "Every night at ${format24(it.startTimeLocal)}" + if (it.pausedFrom != null) " (paused)" else "" } ?: "No schedule")
+        if (ch.items.size > 1) Muted("Use ▲ and ▼ to change the order. Tonight's lineup updates right away.")
         ch.items.forEachIndexed { i, item ->
+          key(item.id) {
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("${i + 1}. ${item.title}", color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.width(360.dp))
+                OutlinedButton(onClick = { c.moveInChannel(ch, i, -1) }) { Text("▲") }
+                Spacer(Modifier.width(6.dp))
+                OutlinedButton(onClick = { c.moveInChannel(ch, i, +1) }) { Text("▼") }
+                Spacer(Modifier.width(12.dp))
+                Text("${i + 1}. ${item.title}", color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.width(340.dp))
                 val next = if (item.sourceType == "youtube_channel") {
                     item.nextVideoTitle?.let { "Next: $it" } ?: "No new videos"
                 } else if (item.finished) "Finished" else item.nextEpisode?.let { "Next: ${it.label()}" } ?: ""
-                Muted(next, Modifier.width(320.dp))
+                Muted(next, Modifier.width(300.dp))
                 OutlinedButton(onClick = { c.removeFromChannel(ch, item.id) }) { Text("Remove") }
             }
+          }
         }
         Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             val context = LocalContext.current

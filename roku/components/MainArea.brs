@@ -67,7 +67,12 @@ sub setRows(rows as Object)
     end for
     m.list.content = content
     if rows.Count() > 0 then
-        m.list.jumpToItem = 0
+        focusAt = 0
+        if m.focusAfter <> invalid then
+            if m.focusAfter < rows.Count() then focusAt = m.focusAfter
+            m.focusAfter = invalid
+        end if
+        m.list.jumpToItem = focusAt
         m.list.setFocus(true)
     else
         m.nav.setFocus(true)
@@ -285,8 +290,9 @@ sub onListSelected()
         setRows(rows)
     else if a = "setTime" then
         if m.channel.schedules.Count() > 0 then api("PATCH", "/schedules/" + m.channel.schedules[0].id, { start_time_local: row.time }, "onTimeSet")
-    else if a = "removeItem" then
-        api("DELETE", "/channels/" + m.channel.id + "/items/" + row.itemId, invalid, "onChannelChanged")
+    else if a = "channelItem" then
+        m.selIndex = row.index
+        showDialog(row.title, ["Change where this show plays in the lineup. Tonight updates right away."], ["Move up", "Move down", "Move to top", "Move to bottom", "Remove from channel", "Cancel"], "onChannelItemAction")
     else if a = "channelAddYt" then
         m.backStack.Push("channels")
         api("GET", "/youtube/follows", invalid, "onPickYtForChannel")
@@ -482,6 +488,7 @@ sub showChannel(c as Object)
     setHeader(c.name, when)
     rows = [{ label: "+ Add a show", action: "channelAddShow" }, { label: "Start time: " + when, action: "channelTime" }]
     rows.Push({ label: "+ Add a YouTube channel", action: "channelAddYt" })
+    m.channelFirstRow = rows.Count()
     for each it in c.items
         nxt = briefLabel(it.next_episode)
         if it.finished then nxt = "finished"
@@ -489,7 +496,8 @@ sub showChannel(c as Object)
             nxt = "no new videos"
             if it.next_video_title <> invalid then nxt = it.next_video_title
         end if
-        rows.Push({ label: "Remove: " + it.title + "  (next " + nxt + ")", action: "removeItem", itemId: it.id })
+        n = rows.Count() - m.channelFirstRow + 1
+        rows.Push({ label: n.ToStr() + ". " + it.title + "  (next " + nxt + ")", action: "channelItem", index: n - 1, title: it.title })
     end for
     rows.Push({ label: "Delete this channel", action: "deleteChannel" })
     setRows(rows)
@@ -529,6 +537,37 @@ sub onPickShowForChannel(event as Object)
         setHeader("Add a show to " + m.channel.name, "")
     end if
     setRows(rows)
+end sub
+
+sub onChannelItemAction()
+    i = m.top.dialog.buttonSelected
+    closeDialog()
+    ids = []
+    for each it in m.channel.items
+        ids.Push(it.id)
+    end for
+    k = m.selIndex
+    last = ids.Count() - 1
+    if i = 4 then
+        api("DELETE", "/channels/" + m.channel.id + "/items/" + ids[k], invalid, "onChannelChanged")
+        return
+    end if
+    target = k
+    if i = 0 then target = k - 1
+    if i = 1 then target = k + 1
+    if i = 2 then target = 0
+    if i = 3 then target = last
+    if i > 3 or target < 0 or target > last or target = k then return
+    moved = ids[k]
+    ids.Delete(k)
+    out = []
+    for j = 0 to last - 1
+        if j = target then out.Push(moved)
+        out.Push(ids[j])
+    end for
+    if target = last then out.Push(moved)
+    m.focusAfter = m.channelFirstRow + target  ' keep the moved show selected, so OK moves it again
+    api("PUT", "/channels/" + m.channel.id + "/items/order", { item_ids: out }, "onChannelChanged")
 end sub
 
 sub onChannelChanged(event as Object)

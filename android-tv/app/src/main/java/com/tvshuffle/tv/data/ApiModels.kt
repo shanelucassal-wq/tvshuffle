@@ -118,6 +118,9 @@ data class LibraryEntry(
 )
 
 @Serializable
+data class ReorderRequest(@SerialName("item_ids") val itemIds: List<String>)
+
+@Serializable
 data class ChannelItemIn(
     @SerialName("source_id") val sourceId: String,
     @SerialName("source_type") val sourceType: String = "show",

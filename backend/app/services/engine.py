@@ -143,7 +143,11 @@ def _block_starts(schedule: Schedule, tz: ZoneInfo, first_day: date, days: int) 
     return out
 
 
-def regenerate_channel(db: Session, channel: Channel, now: datetime | None = None, days: int = WINDOW_DAYS) -> None:
+def regenerate_channel(db: Session, channel: Channel, now: datetime | None = None, days: int = WINDOW_DAYS,
+                       replan_running: bool = False) -> None:
+    """Rebuild the lineup. With replan_running (the user just reordered the channel), the not-yet-started
+    programs of the block running right now are rebuilt in the new order too; what was watched, skipped or
+    is playing stays put."""
     now = now or utcnow()
     profile = db.get(Profile, channel.profile_id)
     tz = _tz(profile)
@@ -156,17 +160,25 @@ def regenerate_channel(db: Session, channel: Channel, now: datetime | None = Non
     for s in existing:
         blocks.setdefault((s.schedule_id, as_utc(s.block_start)), []).append(s)
     keep_block_keys = set()
+    replan: dict[tuple[str, datetime], list[ScheduleItem]] = {}  # running block -> slots that stay
     pending_kept: list[ScheduleItem] = []
     for key, slots in blocks.items():
         block_start = key[1]
         block_end = max(as_utc(s.ends_at_estimated) for s in slots)
         started = block_start <= now
         if started and block_end > now:
-            keep_block_keys.add(key)  # the block running right now stays exactly as planned
-            pending_kept += [s for s in slots if s.state in ("planned", "playing")]
+            keep_block_keys.add(key)  # the block running right now stays as planned
+            if replan_running:
+                stay = sorted((s for s in slots if s.state != "planned"), key=lambda s: as_utc(s.starts_at))
+                replan[key] = stay
+                pending_kept += [s for s in stay if s.state == "playing"]
+            else:
+                pending_kept += [s for s in slots if s.state in ("planned", "playing")]
     for key, slots in blocks.items():
         for s in slots:
             if key in keep_block_keys:
+                if key in replan and s.state == "planned":
+                    db.delete(s)
                 continue
             if s.state in ("completed", "skipped") and key[1] <= now:
                 continue  # history of blocks that have started stays; future blocks are rebuilt (history has the record)
@@ -198,6 +210,28 @@ def regenerate_channel(db: Session, channel: Channel, now: datetime | None = Non
     for sch in schedules:
         sch.generation += 1
         sch.last_generated_at = now
+
+    by_id = {sch.id: sch for sch in schedules}
+    for (sch_id, block_start), stay in replan.items():
+        sch = by_id[sch_id]
+        limit = 24 * 60 if sch.kind == "continuous" else sch.block_duration_minutes
+        gap = timedelta(seconds=sch.transition_seconds)
+        start = as_utc(stay[-1].ends_at_estimated) + gap if stay else block_start
+        if limit is not None:
+            remaining = int((block_start + timedelta(minutes=limit) - start).total_seconds() // 60)
+            if remaining <= 0:
+                continue
+            order = items
+        else:
+            remaining = None
+            done = {s.channel_item_id for s in stay}
+            order = [i for i in items if i.id not in done]  # one pass per night: don't repeat a show
+        for item, ep, s_at, e_at in _build_block(channel, order, seqs, start, remaining, sch):
+            db.add(ScheduleItem(
+                schedule_id=sch.id, channel_item_id=item.id, block_start=block_start, starts_at=s_at,
+                ends_at_estimated=e_at, item_type="youtube_video" if is_youtube(item) else "episode", item_id=ep.id,
+                state="planned", generation=sch.generation,
+            ))
     for start, limit, sch in planned:
         slots = _build_block(channel, items, seqs, start, limit, sch)
         if not slots:

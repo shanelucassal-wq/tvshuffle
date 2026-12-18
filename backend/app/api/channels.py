@@ -47,10 +47,10 @@ def get_schedule(db: Session, profile: Profile, schedule_id: str) -> Schedule:
     return s
 
 
-def _commit_regen(db: Session, ch: Channel) -> None:
+def _commit_regen(db: Session, ch: Channel, replan_running: bool = False) -> None:
     db.flush()
     db.refresh(ch)
-    engine.regenerate_channel(db, ch)
+    engine.regenerate_channel(db, ch, replan_running=replan_running)
     db.commit()
     db.refresh(ch)
 
@@ -159,7 +159,7 @@ def reorder(channel_id: str, body: ReorderRequest, profile: Profile = Depends(ge
         raise ApiError(422, "validation_error", "item_ids must list every item in the channel exactly once")
     for pos, iid in enumerate(body.item_ids):
         current[iid].position = pos
-    _commit_regen(db, ch)
+    _commit_regen(db, ch, replan_running=True)  # takes effect tonight, not just tomorrow
     return channel_out(db, ch)
 
 

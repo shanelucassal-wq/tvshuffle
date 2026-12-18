@@ -187,3 +187,32 @@ def test_other_profiles_cannot_touch_channels(tv):
     slot = _night(c, h, 0)[0]
     assert c.post(f"/v1/slots/{slot['id']}/skip", headers=h2).status_code == 404
     assert c.get("/v1/home", headers=h2).json()["now"] is None
+
+
+def test_reorder_during_running_block_changes_rest_of_tonight(tv):
+    """Reordering mid-evening re-plans what hasn't started yet; what was watched stays put."""
+    c, h, ch = _setup(tv)
+    night1 = _night(c, h, 0)
+    set_now(datetime(2027, 1, 5, 1, 5, tzinfo=UTC))  # 20:05, block running
+    sess = c.post("/v1/playback/sessions", headers=h, json={"item_id": night1[0]["item"]["id"], "slot_id": night1[0]["id"], "plan_type": "open_app"}).json()
+    c.post(f"/v1/playback/sessions/{sess['session_id']}/outcome", headers=h, json={"outcome": "completed"})
+    ids = [i["id"] for i in ch["items"]]  # Survivor, Waltons, Blacklist
+    r = c.put(f"/v1/channels/{ch['id']}/items/order", headers=h, json={"item_ids": [ids[2], ids[0], ids[1]]})
+    assert r.status_code == 200
+    tonight = _night(c, h, 0)
+    assert [_label(s) for s in tonight] == ["Survivor S1E1", "The Blacklist S1E1", "The Waltons S1E1"]
+    assert [s["state"] for s in tonight] == ["completed", "planned", "planned"]
+    assert tonight[1]["starts_at"].startswith("2027-01-05T01:44")  # right after Survivor, same as before
+    # Tomorrow follows the new order.
+    assert [_label(s) for s in _night(c, h, 1)] == ["The Blacklist S1E2", "Survivor S1E2", "The Waltons S1E2"]
+
+
+def test_reorder_during_running_block_before_anything_watched(tv):
+    c, h, ch = _setup(tv)
+    set_now(datetime(2027, 1, 5, 1, 5, tzinfo=UTC))
+    _night(c, h, 0)
+    ids = [i["id"] for i in ch["items"]]
+    c.put(f"/v1/channels/{ch['id']}/items/order", headers=h, json={"item_ids": [ids[1], ids[0], ids[2]]})
+    tonight = _night(c, h, 0)
+    assert [_label(s) for s in tonight] == ["The Waltons S1E1", "Survivor S1E1", "The Blacklist S1E1"]
+    assert tonight[0]["starts_at"].startswith("2027-01-05T01:00")

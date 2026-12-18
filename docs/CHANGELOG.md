@@ -4,6 +4,12 @@ All notable changes to TVShuffle are recorded here.
 
 ## [Unreleased]
 
+### 2026-12-18: Quick lineup reordering (backend 0.4.1, Android 0.3.4, Roku 0.5)
+* Backend: reordering a channel now re-plans the not-yet-started part of tonight's running block too (watched, skipped and playing programs stay put). Previously a reorder only affected future nights.
+* Android: ▲ / ▼ buttons beside each show in My Channels.
+* Roku: choosing a show in a channel opens Move up / Move down / Move to top / Move to bottom / Remove; the moved show stays selected so OK repeats the move.
+* Earlier today: Android 0.3.2 (full-screen player) and 0.3.3 (YouTube opens in the official YouTube app by default; in-app player optional).
+
 ### 2026-12-18: TVShuffle Auto and Roku Autopilot (backend 0.4.0, Android 0.3.1, Roku 0.4)
 * Android: `standard` and `auto` editions; Autopilot (media-session end detection) in TVShuffle Auto; "Play channel".
 * Backend: migration 0004 (device LAN address, Roku Autopilot switch); `/v1/devices/me/network`; `/v1/playback/remote-launch`; ECP client and Roku Autopilot watcher loop; admin page switch.
