@@ -1,7 +1,7 @@
 # TVShuffle Project Status
 
 **Last updated:** 2026-12-18
-**Current phase:** Phase 1 (shared foundation) in progress. Approved by the owner on 2026-12-18.
+**Current phase:** Phase 1 (shared foundation) complete on 2026-12-18. M1 exit criterion met: both TV platforms pair against the backend on the owner's LAN, and CI runs backend tests. Waiting for owner go-ahead on Phase 2.
 
 ## Owner decisions (2026-12-18)
 
@@ -25,12 +25,12 @@
 
 ## Partially completed
 
-* Android TV / Google TV app shell: server address entry, pairing screen, profile picker with PIN, placeholder home with the 8-section navigation. Debug APK builds and its 4 unit tests pass in GitHub Actions; **not yet run on a TV**.
+* Android TV / Google TV app shell: server address entry, pairing screen, profile picker with PIN, placeholder home with the 8-section navigation. Debug APK builds and its 4 unit tests pass in GitHub Actions. **Installed via adb and paired on the owner's T-Mobile TVision box (Android TV 10, 192.168.12.209) on 2026-12-18**; profile picker works.
 * Roku channel shell: same flow (server entry via keyboard dialog, pairing, profiles with PIN pad, placeholder home). **Installed and paired on the owner's office Roku TV, TCL 43S310R (192.168.12.81), on 2026-12-18**, against the backend running on the owner's Windows PC.
 
 ## Untested
 
-* Both TV apps on real devices (needs the owner's TVs).
+* A Google TV (Android 12+) device and a second Roku model; PIN entry on both platforms.
 * All provider deep links (Phase 5).
 * Backend on the owner's Windows PC: **working** via `scripts/run-backend.bat` (Python 3.15, 64-bit) after removing a Windows Firewall block rule for python.exe.
 
@@ -48,8 +48,7 @@
 
 ## Remaining Phase 1 work
 
-* Owner: run the backend on the home PC, install both TV apps, pair one Android/Google TV and one Roku (M1 exit criterion).
-* Record device models and OS versions in PROVIDER-CAPABILITIES.md during that test.
+* None. Phase 1 complete.
 
 ## Next
 
