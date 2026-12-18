@@ -47,6 +47,8 @@ import androidx.tv.material3.Text
 import com.tvshuffle.tv.data.Channel
 import com.tvshuffle.tv.data.LibraryEntry
 import com.tvshuffle.tv.data.Slot
+import com.tvshuffle.tv.data.YouTubeFollow
+import com.tvshuffle.tv.data.YouTubeVideo
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
@@ -86,6 +88,18 @@ private fun Heading(text: String) {
 
 @Composable
 fun MainScreen(c: MainController, profileName: String, onSwitchProfile: () -> Unit) {
+    val p = c.player
+    if (p != null) {
+        val context = LocalContext.current
+        YouTubePlayerScreen(
+            videoId = p.current.youtubeId,
+            onEnded = { c.onVideoEnded(context) },
+            onError = { code -> c.onVideoError(context, code) },
+            onNext = { c.onNextPressed(context) },
+            onExit = { c.exitPlayer() },
+        )
+        return
+    }
     val first = remember { FocusRequester() }
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -106,6 +120,7 @@ fun MainScreen(c: MainController, profileName: String, onSwitchProfile: () -> Un
                 Tab.Home -> HomeTab(c)
                 Tab.Shows -> ShowsTab(c)
                 Tab.Channels -> ChannelsTab(c)
+                Tab.YouTube -> YouTubeTab(c)
                 Tab.Schedule -> ScheduleTab(c)
             }
         }
@@ -228,12 +243,16 @@ private fun ChannelBlock(c: MainController, ch: Channel) {
         ch.items.forEachIndexed { i, item ->
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("${i + 1}. ${item.title}", color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.width(360.dp))
-                Muted(if (item.finished) "Finished" else item.nextEpisode?.let { "Next: ${it.label()}" } ?: "", Modifier.width(220.dp))
+                val next = if (item.sourceType == "youtube_channel") {
+                    item.nextVideoTitle?.let { "Next: $it" } ?: "No new videos"
+                } else if (item.finished) "Finished" else item.nextEpisode?.let { "Next: ${it.label()}" } ?: ""
+                Muted(next, Modifier.width(320.dp))
                 OutlinedButton(onClick = { c.removeFromChannel(ch, item.id) }) { Text("Remove") }
             }
         }
         Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(onClick = { c.pickShow(ch) }) { Text("Add show") }
+            OutlinedButton(onClick = { c.pickYouTube(ch) }) { Text("Add YouTube") }
             OutlinedButton(onClick = { c.overlay = Overlay.PickTime(ch) }) { Text("Start time") }
             OutlinedButton(onClick = { c.deleteChannel(ch) }) { Text("Delete channel") }
         }
@@ -256,6 +275,80 @@ private fun ScheduleTab(c: MainController) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun YouTubeTab(c: MainController) {
+    LaunchedEffect(Unit) { c.refreshYouTube() }
+    val st = c.ytStatus
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { Heading("YouTube") }
+        when {
+            st == null -> item { Muted("Loading…") }
+            !st.configured -> item {
+                Muted("YouTube isn't set up yet. On your PC, open the TVShuffle admin page and add the Google client (see the setup steps).")
+            }
+            !st.connected -> item {
+                Column {
+                    Muted("Connect your YouTube account to pick channels from your subscriptions.")
+                    Button(onClick = { c.connectYouTube() }, modifier = Modifier.padding(top = 10.dp)) { Text("Connect YouTube") }
+                }
+            }
+            else -> {
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Button(onClick = { c.playQueue() }) { Text("Play all") }
+                        OutlinedButton(onClick = { c.openSubscriptions() }) { Text("Add channels") }
+                        OutlinedButton(onClick = { c.checkNewVideos() }) { Text("Check for new videos") }
+                        OutlinedButton(onClick = { c.disconnectYouTube() }) { Text("Disconnect") }
+                    }
+                    Muted("While playing: OK pauses, Right skips ahead, Left goes back, Up plays the next video, Back stops.",
+                        Modifier.padding(top = 8.dp))
+                }
+                item { Heading("Your channels") }
+                if (c.ytFollows.isEmpty()) item { Muted("No channels yet. Choose \"Add channels\".") }
+                items(c.ytFollows, key = { it.id }) { f -> FollowRow(c, f) }
+                item { Heading("Up next") }
+                if (c.ytQueue.isEmpty()) item { Muted("No unwatched videos.") }
+                items(c.ytQueue.size) { i -> VideoRow(c, c.ytQueue[i], i) }
+                item { Muted(st.quotaNote, Modifier.padding(top = 16.dp)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FollowRow(c: MainController, f: YouTubeFollow) {
+    Row(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp)).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(f.channel.title, color = MaterialTheme.colorScheme.onSurface)
+            Muted("${f.queued} unwatched")
+        }
+        OutlinedButton(onClick = { c.toggleShorts(f) }) { Text(if (f.excludeShorts) "Shorts: off" else "Shorts: on") }
+        Spacer(Modifier.width(8.dp))
+        OutlinedButton(onClick = { c.unfollow(f) }) { Text("Remove") }
+    }
+}
+
+private fun duration(sec: Int?): String = sec?.let { "%d:%02d".format(it / 60, it % 60) } ?: ""
+
+@Composable
+private fun VideoRow(c: MainController, v: YouTubeVideo, index: Int) {
+    Row(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp)).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(v.title, color = MaterialTheme.colorScheme.onSurface)
+            Muted("${v.channel} · ${duration(v.durationSeconds)}" + if (v.status == "started" || v.status == "in_progress") " · started" else "")
+        }
+        Button(onClick = { c.playQueue(index) }) { Text("Play") }
+        Spacer(Modifier.width(8.dp))
+        OutlinedButton(onClick = { c.skipVideo(v) }) { Text("Skip") }
     }
 }
 
@@ -347,6 +440,53 @@ private fun OverlayDialog(c: MainController, o: Overlay) {
                     InputField(name, { name = it }, onDone = {}, modifier = Modifier.focusRequester(focus))
                     Muted("Starts every night at 8:00 PM. You can change the time afterwards.", Modifier.padding(vertical = 10.dp))
                     Button(onClick = { c.createChannel(name, "20:00") }) { Text("Create") }
+                }
+                is Overlay.YouTubeSignIn -> {
+                    DialogTitle("Connect YouTube")
+                    if (o.code != null) {
+                        Text("On your phone or computer, go to", color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp)
+                        Text(o.url ?: "google.com/device", color = MaterialTheme.colorScheme.secondary, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                        Text("and enter this code:", color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, modifier = Modifier.padding(top = 8.dp))
+                        Text(o.code, color = MaterialTheme.colorScheme.secondary, fontSize = 44.sp, fontWeight = FontWeight.Bold)
+                        Muted("Sign in with the Google account you use for YouTube. This screen updates by itself.", Modifier.padding(vertical = 10.dp))
+                        OutlinedButton(onClick = { c.close() }, modifier = Modifier.focusRequester(focus)) { Text("Cancel") }
+                    } else if (o.note != null) {
+                        Text(o.note, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(bottom = 12.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Button(onClick = { c.connectYouTube() }, modifier = Modifier.focusRequester(focus)) { Text("Connect") }
+                            OutlinedButton(onClick = { c.close() }) { Text("Close") }
+                        }
+                    } else {
+                        Muted("Asking Google for a code…")
+                        OutlinedButton(onClick = { c.close() }, modifier = Modifier.focusRequester(focus)) { Text("Cancel") }
+                    }
+                }
+                is Overlay.YouTubeSubs -> {
+                    DialogTitle("Your YouTube subscriptions")
+                    if (o.busy) Muted("Loading…")
+                    else if (o.channels.isEmpty()) Muted("This account has no subscriptions.")
+                    Button(onClick = { c.close(); c.refreshYouTube() }, modifier = Modifier.focusRequester(focus).padding(bottom = 10.dp)) { Text("Done") }
+                    LazyColumn(Modifier.height(420.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(o.channels, key = { it.id }) { ch ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(ch.title, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                                if (ch.followed) Muted("Added") else OutlinedButton(onClick = { c.follow(ch) }) { Text("Add") }
+                            }
+                        }
+                    }
+                }
+                is Overlay.PickYouTube -> {
+                    DialogTitle("Add a YouTube channel to ${o.channel.name}")
+                    if (o.options.isEmpty()) {
+                        Muted("No YouTube channels to add. Add some on the YouTube screen first.")
+                        Button(onClick = { c.close() }, modifier = Modifier.focusRequester(focus)) { Text("OK") }
+                    }
+                    LazyColumn(Modifier.height(420.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(o.options, key = { it.id }) { f ->
+                            val mod = if (f == o.options.first()) Modifier.focusRequester(focus) else Modifier
+                            OutlinedButton(onClick = { c.addYouTubeToChannel(o.channel, f) }, modifier = mod) { Text(f.channel.title) }
+                        }
+                    }
                 }
                 is Overlay.Search -> {
                     var q by remember { mutableStateOf(o.query) }

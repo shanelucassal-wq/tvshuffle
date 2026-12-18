@@ -30,7 +30,7 @@ class TvShuffleApiTest {
         val req = server.takeRequest()
         assertEquals("/v1/devices/pair/start", req.path)
         assertTrue(req.body.readUtf8().contains("\"platform\":\"android_tv\""))
-        assertEquals("android_tv/0.2.0", req.getHeader("X-Client"))
+        assertEquals(TvShuffleApi.CLIENT_ID, req.getHeader("X-Client"))
     }
 
     @Test fun meSendsBearerToken() = runTest {

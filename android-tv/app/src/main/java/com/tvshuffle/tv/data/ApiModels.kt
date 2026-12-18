@@ -118,7 +118,10 @@ data class LibraryEntry(
 )
 
 @Serializable
-data class ChannelItemIn(@SerialName("source_id") val sourceId: String)
+data class ChannelItemIn(
+    @SerialName("source_id") val sourceId: String,
+    @SerialName("source_type") val sourceType: String = "show",
+)
 
 @Serializable
 data class ChannelItem(
@@ -126,8 +129,10 @@ data class ChannelItem(
     @SerialName("source_id") val sourceId: String,
     val title: String,
     val status: String = "active",
+    @SerialName("source_type") val sourceType: String = "show",
     @SerialName("next_episode") val nextEpisode: EpisodeBrief? = null,
     val finished: Boolean = false,
+    @SerialName("next_video_title") val nextVideoTitle: String? = null,
 )
 
 @Serializable
@@ -165,16 +170,26 @@ data class Channel(
 
 @Serializable
 data class SlotItem(
+    val type: String = "episode",
     val id: String,
     val show: String,
-    val season: Int,
+    val season: Int? = null,
     val episode: Int? = null,
     val title: String? = null,
     @SerialName("runtime_minutes") val runtimeMinutes: Int? = null,
     val provider: String? = null,
     @SerialName("provider_name") val providerName: String? = null,
+    @SerialName("youtube_video_id") val youtubeVideoId: String? = null,
+    @SerialName("thumbnail_url") val thumbnailUrl: String? = null,
 ) {
-    fun label(): String = "$show " + if (episode != null) "S${season}E$episode" else "S$season special"
+    val isYouTube: Boolean get() = type == "youtube_video"
+
+    /** "Survivor S1E1" for episodes; the channel name for YouTube videos (the video title is shown separately). */
+    fun label(): String = when {
+        isYouTube -> "$show (YouTube)"
+        episode != null -> "$show S${season}E$episode"
+        else -> "$show S${season ?: 0} special"
+    }
 }
 
 @Serializable
@@ -210,6 +225,7 @@ data class Home(
 data class PlaybackPlan(
     val type: String,
     @SerialName("android_package") val androidPackage: String? = null,
+    @SerialName("youtube_video_id") val youtubeVideoId: String? = null,
     val verified: Boolean = false,
     val instructions: Map<String, kotlinx.serialization.json.JsonElement>? = null,
 ) {
@@ -221,7 +237,7 @@ data class PlaybackResolve(val plans: List<PlaybackPlan>, @SerialName("capabilit
 
 @Serializable
 data class SessionStart(
-    @SerialName("item_type") val itemType: String = "episode",
+    @SerialName("item_type") val itemType: String? = null,
     @SerialName("item_id") val itemId: String,
     @SerialName("slot_id") val slotId: String? = null,
     @SerialName("plan_type") val planType: String,
@@ -231,10 +247,78 @@ data class SessionStart(
 data class SessionOut(@SerialName("session_id") val sessionId: String)
 
 @Serializable
-data class SessionOutcome(val outcome: String)
+data class SessionOutcome(val outcome: String, @SerialName("reported_by") val reportedBy: String = "user")
 
 @Serializable
 data class HistoryMark(@SerialName("item_type") val itemType: String = "episode", @SerialName("item_id") val itemId: String, val status: String)
 
 @Serializable
 data class ProviderInfo(val slug: String, val name: String, val summary: String = "")
+
+
+// ---------- YouTube (Phase 3) ----------
+@Serializable
+data class YouTubeStatus(
+    val configured: Boolean,
+    val connected: Boolean,
+    val follows: Int = 0,
+    @SerialName("last_checked") val lastChecked: String? = null,
+    @SerialName("quota_note") val quotaNote: String = "",
+)
+
+@Serializable
+data class YouTubeSignIn(
+    @SerialName("user_code") val userCode: String,
+    @SerialName("verification_url") val verificationUrl: String,
+    @SerialName("expires_in") val expiresIn: Int,
+    val interval: Int,
+)
+
+@Serializable
+data class YouTubeSignInPoll(val status: String)
+
+@Serializable
+data class YouTubeChannel(
+    val id: String,
+    @SerialName("youtube_id") val youtubeId: String,
+    val title: String,
+    @SerialName("thumbnail_url") val thumbnailUrl: String? = null,
+    val followed: Boolean = false,
+)
+
+@Serializable
+data class YouTubeFollowIn(@SerialName("youtube_id") val youtubeId: String? = null, val handle: String? = null)
+
+@Serializable
+data class YouTubeFollowUpdate(@SerialName("exclude_shorts") val excludeShorts: Boolean? = null)
+
+@Serializable
+data class YouTubeFollow(
+    val id: String,
+    val channel: YouTubeChannel,
+    @SerialName("sort_order") val sortOrder: String = "newest",
+    @SerialName("exclude_shorts") val excludeShorts: Boolean = true,
+    @SerialName("max_videos") val maxVideos: Int = 10,
+    val active: Boolean = true,
+    val queued: Int = 0,
+)
+
+@Serializable
+data class YouTubeVideo(
+    val id: String,
+    @SerialName("youtube_id") val youtubeId: String,
+    val title: String,
+    @SerialName("channel_id") val channelId: String,
+    val channel: String,
+    @SerialName("published_at") val publishedAt: String,
+    @SerialName("duration_seconds") val durationSeconds: Int? = null,
+    @SerialName("is_short") val isShort: Boolean = false,
+    @SerialName("thumbnail_url") val thumbnailUrl: String? = null,
+    val status: String = "unwatched",
+)
+
+@Serializable
+data class YouTubeProgress(val status: String)
+
+@Serializable
+data class YouTubeRefresh(@SerialName("new_videos") val newVideos: Int)

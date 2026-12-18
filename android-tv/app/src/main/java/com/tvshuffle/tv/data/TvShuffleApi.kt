@@ -47,18 +47,35 @@ class TvShuffleApi(
     suspend fun createChannel(name: String, startTime: String): Channel =
         post("/channels", ChannelIn(name = name, schedule = ScheduleIn(startTimeLocal = startTime)))
     suspend fun deleteChannel(id: String) { sendNoContent("DELETE", "/channels/$id") }
-    suspend fun addToChannel(channelId: String, showId: String): Channel =
-        post("/channels/$channelId/items", ChannelItemIn(showId))
+    suspend fun addToChannel(channelId: String, sourceId: String, sourceType: String = "show"): Channel =
+        post("/channels/$channelId/items", ChannelItemIn(sourceId, sourceType))
     suspend fun removeFromChannel(channelId: String, itemId: String): Channel =
         send<Unit?, Channel>("DELETE", "/channels/$channelId/items/$itemId", null)
     suspend fun setStartTime(scheduleId: String, time: String): ScheduleOut =
         send("PATCH", "/schedules/$scheduleId", ScheduleUpdate(time))
     suspend fun skipSlot(slotId: String): Guide = post("/slots/$slotId/skip", emptyMap<String, String>())
     suspend fun resolve(itemId: String, platform: String): PlaybackResolve =
-        get("/playback/resolve?item_type=episode&item_id=$itemId&platform=$platform")
+        get("/playback/resolve?item_id=$itemId&platform=$platform")
+    suspend fun nextSlot(channelId: String): Slot? = get("/playback/next?channel_id=$channelId")
     suspend fun startSession(body: SessionStart): SessionOut = post("/playback/sessions", body)
-    suspend fun outcome(sessionId: String, outcome: String) {
-        sendNoContent("POST", "/playback/sessions/$sessionId/outcome", SessionOutcome(outcome))
+    suspend fun outcome(sessionId: String, outcome: String, reportedBy: String = "user") {
+        sendNoContent("POST", "/playback/sessions/$sessionId/outcome", SessionOutcome(outcome, reportedBy))
+    }
+
+    // ---------- Phase 3: YouTube ----------
+    suspend fun youtubeStatus(): YouTubeStatus = get("/youtube/status")
+    suspend fun youtubeSignIn(): YouTubeSignIn = post("/youtube/sign-in", emptyMap<String, String>())
+    suspend fun youtubeSignInPoll(): YouTubeSignInPoll = post("/youtube/sign-in/poll", emptyMap<String, String>())
+    suspend fun youtubeDisconnect() { sendNoContent("POST", "/youtube/disconnect", emptyMap<String, String>()) }
+    suspend fun youtubeSubscriptions(): List<YouTubeChannel> = get("/youtube/subscriptions")
+    suspend fun youtubeFollows(): List<YouTubeFollow> = get("/youtube/follows")
+    suspend fun youtubeFollow(youtubeId: String): YouTubeFollow = post("/youtube/follows", YouTubeFollowIn(youtubeId = youtubeId))
+    suspend fun youtubeUpdateFollow(id: String, body: YouTubeFollowUpdate): YouTubeFollow = send("PATCH", "/youtube/follows/$id", body)
+    suspend fun youtubeUnfollow(id: String) { sendNoContent("DELETE", "/youtube/follows/$id") }
+    suspend fun youtubeRefresh(): YouTubeRefresh = post("/youtube/refresh", emptyMap<String, String>())
+    suspend fun youtubeQueue(limit: Int = 50): List<YouTubeVideo> = get("/youtube/queue?limit=$limit")
+    suspend fun youtubeProgress(videoId: String, status: String) {
+        sendNoContent("POST", "/youtube/videos/$videoId/progress", YouTubeProgress(status))
     }
 
     private fun enc(v: String): String = java.net.URLEncoder.encode(v, "UTF-8")
@@ -106,7 +123,7 @@ class TvShuffleApi(
     }
 
     companion object {
-        const val CLIENT_ID = "android_tv/0.2.0"
+        const val CLIENT_ID = "android_tv/0.3.0"
         private val JSON = "application/json".toMediaType()
         val json = Json { ignoreUnknownKeys = true; explicitNulls = false; encodeDefaults = true }
         private val defaultClient = OkHttpClient.Builder()

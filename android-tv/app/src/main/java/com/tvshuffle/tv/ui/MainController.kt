@@ -15,12 +15,34 @@ import com.tvshuffle.tv.data.SessionStart
 import com.tvshuffle.tv.data.ShowCandidate
 import com.tvshuffle.tv.data.Slot
 import com.tvshuffle.tv.data.TvShuffleApi
+import com.tvshuffle.tv.data.YouTubeChannel
+import com.tvshuffle.tv.data.YouTubeFollow
+import com.tvshuffle.tv.data.YouTubeFollowUpdate
+import com.tvshuffle.tv.data.YouTubeStatus
+import com.tvshuffle.tv.data.YouTubeVideo
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 
-enum class Tab(val label: String) { Home("Home"), Shows("My Shows"), Channels("My Channels"), Schedule("Schedule") }
+enum class Tab(val label: String) { Home("Home"), Shows("My Shows"), Channels("My Channels"), YouTube("YouTube"), Schedule("Schedule") }
+
+/** One video in TVShuffle's own player. */
+data class PlayItem(val itemId: String, val youtubeId: String, val title: String, val channelTitle: String)
+
+/**
+ * What the in-app player is doing. Queue mode plays the YouTube queue in order; channel mode plays a TVShuffle
+ * channel's programs and asks the server for the next one each time a video ends.
+ */
+data class PlayerState(
+    val current: PlayItem,
+    val queue: List<PlayItem> = emptyList(),
+    val index: Int = 0,
+    val channelId: String? = null,
+    val sessionId: String? = null,
+)
 
 sealed interface Overlay {
     data class Confirm(val pending: PendingConfirmation) : Overlay
@@ -30,6 +52,9 @@ sealed interface Overlay {
     data class PickTime(val channel: Channel) : Overlay
     data object NewChannel : Overlay
     data class Search(val query: String, val results: List<ShowCandidate>, val busy: Boolean = false, val error: String? = null) : Overlay
+    data class YouTubeSignIn(val code: String? = null, val url: String? = null, val note: String? = null) : Overlay
+    data class YouTubeSubs(val channels: List<YouTubeChannel>, val busy: Boolean = false) : Overlay
+    data class PickYouTube(val channel: Channel, val options: List<YouTubeFollow>) : Overlay
 }
 
 /** Holds the main screens' state. All decisions about what plays next come from the backend. */
@@ -42,7 +67,12 @@ class MainController(private val api: TvShuffleApi, private val scope: Coroutine
     var overlay by mutableStateOf<Overlay?>(null)
     var message by mutableStateOf<String?>(null)
     var timezone by mutableStateOf("America/New_York")
+    var ytStatus by mutableStateOf<YouTubeStatus?>(null)
+    var ytFollows by mutableStateOf<List<YouTubeFollow>>(emptyList())
+    var ytQueue by mutableStateOf<List<YouTubeVideo>>(emptyList())
+    var player by mutableStateOf<PlayerState?>(null)
     private var dismissedSession: String? = null
+    private var signInJob: Job? = null
 
     private fun launchSafe(block: suspend () -> Unit) = scope.launch {
         try { message = null; block() } catch (e: ApiException) { message = e.message } catch (e: Exception) {
@@ -56,6 +86,7 @@ class MainController(private val api: TvShuffleApi, private val scope: Coroutine
         Tab.Home -> refreshHome()
         Tab.Shows -> launchSafe { library = api.library() }
         Tab.Channels -> launchSafe { channels = api.channels(); library = api.library() }
+        Tab.YouTube -> refreshYouTube()
         Tab.Schedule -> launchSafe {
             val now = Instant.now()
             guide = api.guide(now.toString(), now.plus(2, ChronoUnit.DAYS).toString()).slots
@@ -74,6 +105,14 @@ class MainController(private val api: TvShuffleApi, private val scope: Coroutine
     fun watch(context: Context, slot: Slot) = launchSafe {
         val r = api.resolve(slot.item.id, platform)
         for (plan in r.plans) {
+            if (plan.type == "in_app" && plan.youtubeVideoId != null) {
+                val sess = api.startSession(SessionStart(itemId = slot.item.id, slotId = slot.id, planType = "in_app"))
+                player = PlayerState(
+                    current = PlayItem(slot.item.id, plan.youtubeVideoId, slot.item.title ?: slot.item.show, slot.item.show),
+                    channelId = slot.channelId, sessionId = sess.sessionId,
+                )
+                return@launchSafe
+            }
             if (plan.type == "open_app" && plan.androidPackage != null) {
                 val pm = context.packageManager
                 val intent = pm.getLeanbackLaunchIntentForPackage(plan.androidPackage)
@@ -157,5 +196,146 @@ class MainController(private val api: TvShuffleApi, private val scope: Coroutine
         channels = api.channels()
     }
 
-    fun close() { overlay = null }
+    fun close() { overlay = null; signInJob?.cancel() }
+
+    // ---------- YouTube ----------
+    fun refreshYouTube() = launchSafe {
+        val st = api.youtubeStatus()
+        ytStatus = st
+        if (st.connected) {
+            ytFollows = api.youtubeFollows()
+            ytQueue = api.youtubeQueue()
+        } else {
+            ytFollows = emptyList(); ytQueue = emptyList()
+        }
+    }
+
+    fun connectYouTube() {
+        signInJob?.cancel()
+        overlay = Overlay.YouTubeSignIn()
+        signInJob = scope.launch {
+            try {
+                val start = api.youtubeSignIn()
+                overlay = Overlay.YouTubeSignIn(start.userCode, start.verificationUrl)
+                val until = System.currentTimeMillis() + start.expiresIn * 1000L
+                while (System.currentTimeMillis() < until) {
+                    delay(start.interval.coerceAtLeast(5) * 1000L)
+                    when (api.youtubeSignInPoll().status) {
+                        "connected" -> { overlay = null; refreshYouTube(); openSubscriptions(); return@launch }
+                        "denied" -> { overlay = Overlay.YouTubeSignIn(note = "Sign-in was cancelled. Choose Connect to try again."); return@launch }
+                        "expired" -> break
+                    }
+                }
+                overlay = Overlay.YouTubeSignIn(note = "The code expired. Choose Connect to get a new one.")
+            } catch (e: ApiException) {
+                overlay = Overlay.YouTubeSignIn(note = e.message)
+            } catch (e: Exception) {
+                overlay = Overlay.YouTubeSignIn(note = "Can't reach the TVShuffle server. Is it running on your PC?")
+            }
+        }
+    }
+
+    fun disconnectYouTube() = launchSafe { api.youtubeDisconnect(); refreshYouTube() }
+
+    fun openSubscriptions() = launchSafe {
+        overlay = Overlay.YouTubeSubs(emptyList(), busy = true)
+        overlay = Overlay.YouTubeSubs(api.youtubeSubscriptions())
+    }
+
+    fun follow(ch: YouTubeChannel) = launchSafe {
+        api.youtubeFollow(ch.youtubeId)
+        val o = overlay
+        if (o is Overlay.YouTubeSubs) overlay = o.copy(channels = o.channels.map { if (it.id == ch.id) it.copy(followed = true) else it })
+        ytFollows = api.youtubeFollows()
+        ytQueue = api.youtubeQueue()
+    }
+
+    fun unfollow(f: YouTubeFollow) = launchSafe { api.youtubeUnfollow(f.id); refreshYouTube() }
+
+    fun toggleShorts(f: YouTubeFollow) = launchSafe {
+        api.youtubeUpdateFollow(f.id, YouTubeFollowUpdate(excludeShorts = !f.excludeShorts)); refreshYouTube()
+    }
+
+    fun checkNewVideos() = launchSafe {
+        val r = api.youtubeRefresh()
+        message = if (r.newVideos == 0) "No new videos" else "Found ${r.newVideos} new video${if (r.newVideos == 1) "" else "s"}"
+        ytFollows = api.youtubeFollows(); ytQueue = api.youtubeQueue()
+    }
+
+    fun skipVideo(v: YouTubeVideo) = launchSafe { api.youtubeProgress(v.id, "skipped"); ytQueue = api.youtubeQueue() }
+
+    fun playQueue(start: Int = 0) {
+        val items = ytQueue.map { PlayItem(it.id, it.youtubeId, it.title, it.channel) }
+        if (items.isEmpty()) { message = "Nothing in your YouTube queue. Add channels or check for new videos."; return }
+        val i = start.coerceIn(0, items.lastIndex)
+        player = PlayerState(current = items[i], queue = items, index = i)
+        launchSafe { api.youtubeProgress(items[i].itemId, "started") }
+    }
+
+    fun pickYouTube(c: Channel) = launchSafe {
+        val inChannel = c.items.map { it.sourceId }.toSet()
+        overlay = Overlay.PickYouTube(c, api.youtubeFollows().filter { it.channel.id !in inChannel })
+    }
+
+    fun addYouTubeToChannel(c: Channel, f: YouTubeFollow) = launchSafe {
+        overlay = null; api.addToChannel(c.id, f.channel.id, "youtube_channel"); channels = api.channels()
+    }
+
+    // ---------- the in-app player ----------
+    /** The video played to the end: record it, then move on by itself. */
+    fun onVideoEnded(context: Context) = launchSafe {
+        val p = player ?: return@launchSafe
+        if (p.sessionId != null) api.outcome(p.sessionId, "completed", reportedBy = "player")
+        else api.youtubeProgress(p.current.itemId, "completed")
+        advance(context, p)
+    }
+
+    /** Up on the remote: leave this video unfinished and go to the next one. */
+    fun onNextPressed(context: Context) = launchSafe {
+        val p = player ?: return@launchSafe
+        if (p.sessionId != null) api.outcome(p.sessionId, "abandoned")
+        advance(context, p)
+    }
+
+    fun onVideoError(context: Context, code: Int) = launchSafe {
+        val p = player ?: return@launchSafe
+        message = when (code) {
+            101, 150 -> "\"${p.current.title}\" can't be played outside YouTube. Skipped it."
+            else -> "YouTube couldn't play \"${p.current.title}\" (error $code). Skipped it."
+        }
+        if (p.sessionId != null) api.outcome(p.sessionId, "abandoned")
+        else api.youtubeProgress(p.current.itemId, "skipped")
+        advance(context, p)
+    }
+
+    fun exitPlayer() = launchSafe {
+        val p = player ?: return@launchSafe
+        player = null
+        if (p.sessionId != null) api.outcome(p.sessionId, "partial", reportedBy = "player")
+        refresh()
+    }
+
+    private suspend fun advance(context: Context, p: PlayerState) {
+        if (p.channelId == null) {
+            val next = p.index + 1
+            if (next <= p.queue.lastIndex) {
+                player = p.copy(current = p.queue[next], index = next)
+                api.youtubeProgress(p.queue[next].itemId, "started")
+            } else {
+                player = null; message = "That's everything in your YouTube queue."; refresh()
+            }
+            return
+        }
+        val slot = api.nextSlot(p.channelId)
+        if (slot == null) { player = null; message = "That's the end of tonight's lineup."; refresh(); return }
+        if (slot.item.isYouTube && slot.item.youtubeVideoId != null) {
+            val sess = api.startSession(SessionStart(itemId = slot.item.id, slotId = slot.id, planType = "in_app"))
+            player = p.copy(current = PlayItem(slot.item.id, slot.item.youtubeVideoId, slot.item.title ?: slot.item.show, slot.item.show),
+                sessionId = sess.sessionId)
+        } else {
+            // Next up is a show on a streaming service: hand off as usual.
+            player = null
+            watch(context, slot)
+        }
+    }
 }
