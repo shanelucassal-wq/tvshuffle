@@ -26,7 +26,7 @@ Phase 1 (shared foundation). See [docs/PROJECT-STATUS.md](docs/PROJECT-STATUS.md
 ## Quick start (Windows PC on your home network)
 
 1. Install Python 3.12+ from python.org (tick "Add to PATH").
-2. In PowerShell: `powershell -ExecutionPolicy Bypass -File scripts\run-backend.ps1`
+2. Double-click `scripts\run-backend.bat` (or run it from Command Prompt). PowerShell users can use `scripts\run-backend.ps1`.
 3. Open http://localhost:8000/admin and create the owner account (a TVShuffle password only; never a streaming password).
 4. Install the TV app (below), enter the address the script printed (for example `192.168.1.100:8000`), and type the code the TV shows into the admin page.
 
