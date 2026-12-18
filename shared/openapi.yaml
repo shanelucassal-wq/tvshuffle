@@ -538,6 +538,1411 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /v1/catalog/search:
+    get:
+      tags:
+      - library
+      summary: Catalog Search
+      operationId: catalog_search_v1_catalog_search_get
+      parameters:
+      - name: q
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 100
+          title: Q
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogSearch'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/library:
+    get:
+      tags:
+      - library
+      summary: List Library
+      operationId: list_library_v1_library_get
+      parameters:
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LibraryEntryOut'
+                title: Response List Library V1 Library Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - library
+      summary: Add To Library
+      operationId: add_to_library_v1_library_post
+      parameters:
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LibraryAdd'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LibraryEntryOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/library/{entry_id}:
+    patch:
+      tags:
+      - library
+      summary: Update Library
+      operationId: update_library_v1_library__entry_id__patch
+      parameters:
+      - name: entry_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Entry Id
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LibraryUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LibraryEntryOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - library
+      summary: Remove From Library
+      description: Removes the show from My Shows and from this profile's channels.
+        Viewing history is kept.
+      operationId: remove_from_library_v1_library__entry_id__delete
+      parameters:
+      - name: entry_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Entry Id
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/shows/{show_id}:
+    get:
+      tags:
+      - library
+      summary: Show Detail
+      operationId: show_detail_v1_shows__show_id__get
+      parameters:
+      - name: show_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Show Id
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShowDetail'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/history:
+    get:
+      tags:
+      - history
+      summary: History
+      operationId: history_v1_history_get
+      parameters:
+      - name: from
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: From
+      - name: to
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: To
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 1
+          default: 100
+          title: Limit
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/HistoryOut'
+                title: Response History V1 History Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/history/mark:
+    post:
+      tags:
+      - history
+      summary: Mark
+      operationId: mark_v1_history_mark_post
+      parameters:
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HistoryMark'
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/history/mark-up-to:
+    post:
+      tags:
+      - history
+      summary: Mark Up To
+      description: '''I''ve already seen up to here'': marks this and all earlier
+        episodes watched.'
+      operationId: mark_up_to_v1_history_mark_up_to_post
+      parameters:
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HistoryMarkShowUpTo'
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/channels:
+    get:
+      tags:
+      - channels
+      summary: List Channels
+      operationId: list_channels_v1_channels_get
+      parameters:
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChannelOut'
+                title: Response List Channels V1 Channels Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - channels
+      summary: Create Channel
+      operationId: create_channel_v1_channels_post
+      parameters:
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChannelIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/channels/{channel_id}:
+    get:
+      tags:
+      - channels
+      summary: Read Channel
+      operationId: read_channel_v1_channels__channel_id__get
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    patch:
+      tags:
+      - channels
+      summary: Update Channel
+      operationId: update_channel_v1_channels__channel_id__patch
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChannelUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - channels
+      summary: Delete Channel
+      operationId: delete_channel_v1_channels__channel_id__delete
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/channels/{channel_id}/items:
+    post:
+      tags:
+      - channels
+      summary: Add Item
+      operationId: add_item_v1_channels__channel_id__items_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChannelItemIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/channels/{channel_id}/items/{item_id}:
+    patch:
+      tags:
+      - channels
+      summary: Update Item
+      operationId: update_item_v1_channels__channel_id__items__item_id__patch
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Item Id
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChannelItemUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - channels
+      summary: Remove Item
+      operationId: remove_item_v1_channels__channel_id__items__item_id__delete
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Item Id
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/channels/{channel_id}/items/order:
+    put:
+      tags:
+      - channels
+      summary: Reorder
+      operationId: reorder_v1_channels__channel_id__items_order_put
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReorderRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/channels/{channel_id}/items/{item_id}/cursor:
+    post:
+      tags:
+      - channels
+      summary: Jump Cursor
+      description: 'Manual override: make this show continue from a specific episode.'
+      operationId: jump_cursor_v1_channels__channel_id__items__item_id__cursor_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Item Id
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CursorJump'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/channels/{channel_id}/schedules:
+    get:
+      tags:
+      - channels
+      summary: List Schedules
+      operationId: list_schedules_v1_channels__channel_id__schedules_get
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ScheduleOut'
+                title: Response List Schedules V1 Channels  Channel Id  Schedules
+                  Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - channels
+      summary: Add Schedule
+      operationId: add_schedule_v1_channels__channel_id__schedules_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/schedules/{schedule_id}:
+    patch:
+      tags:
+      - channels
+      summary: Update Schedule
+      operationId: update_schedule_v1_schedules__schedule_id__patch
+      parameters:
+      - name: schedule_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Schedule Id
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - channels
+      summary: Delete Schedule
+      operationId: delete_schedule_v1_schedules__schedule_id__delete
+      parameters:
+      - name: schedule_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Schedule Id
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/schedules/{schedule_id}/pause:
+    post:
+      tags:
+      - channels
+      summary: Pause
+      operationId: pause_v1_schedules__schedule_id__pause_post
+      parameters:
+      - name: schedule_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Schedule Id
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PauseRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/schedules/{schedule_id}/resume:
+    post:
+      tags:
+      - channels
+      summary: Resume
+      operationId: resume_v1_schedules__schedule_id__resume_post
+      parameters:
+      - name: schedule_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Schedule Id
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/guide:
+    get:
+      tags:
+      - programming
+      summary: Guide
+      operationId: guide_v1_guide_get
+      parameters:
+      - name: from
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: From
+      - name: to
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: To
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Guide'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/home:
+    get:
+      tags:
+      - programming
+      summary: Home
+      operationId: home_v1_home_get
+      parameters:
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Home'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/slots/{slot_id}/skip:
+    post:
+      tags:
+      - programming
+      summary: Skip Slot
+      description: 'Skip this episode: records it as skipped, advances the show, and
+        recalculates the future.'
+      operationId: skip_slot_v1_slots__slot_id__skip_post
+      parameters:
+      - name: slot_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Slot Id
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Guide'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/playback/resolve:
+    get:
+      tags:
+      - programming
+      summary: Resolve
+      operationId: resolve_v1_playback_resolve_get
+      parameters:
+      - name: item_id
+        in: query
+        required: true
+        schema:
+          type: string
+          title: Item Id
+      - name: platform
+        in: query
+        required: true
+        schema:
+          enum:
+          - android_tv
+          - google_tv
+          - roku
+          - web
+          type: string
+          title: Platform
+      - name: item_type
+        in: query
+        required: false
+        schema:
+          type: string
+          default: episode
+          title: Item Type
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaybackResolve'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/playback/sessions:
+    post:
+      tags:
+      - programming
+      summary: Start Session
+      operationId: start_session_v1_playback_sessions_post
+      parameters:
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionStart'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/playback/sessions/{session_id}/outcome:
+    post:
+      tags:
+      - programming
+      summary: Session Outcome
+      description: The user's answer to 'Did you finish?'. Only 'completed' marks
+        the episode watched.
+      operationId: session_outcome_v1_playback_sessions__session_id__outcome_post
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Session Id
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionOutcome'
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
 components:
   schemas:
     AccountOut:
@@ -706,6 +2111,264 @@ components:
       - source_url
       - notes
       title: CapabilityOut
+    CatalogSearch:
+      properties:
+        results:
+          items:
+            $ref: '#/components/schemas/ShowCandidate'
+          type: array
+          title: Results
+        attribution:
+          type: string
+          title: Attribution
+      type: object
+      required:
+      - results
+      - attribution
+      title: CatalogSearch
+    ChannelIn:
+      properties:
+        name:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: Name
+        description:
+          anyOf:
+          - type: string
+            maxLength: 300
+          - type: 'null'
+          title: Description
+        rotation_rule:
+          type: string
+          enum:
+          - round_robin
+          - block
+          - fill_to_duration
+          title: Rotation Rule
+          default: round_robin
+        schedule:
+          anyOf:
+          - $ref: '#/components/schemas/ScheduleIn'
+          - type: 'null'
+          description: Optional first schedule; default nightly at 20:00
+      type: object
+      required:
+      - name
+      title: ChannelIn
+    ChannelItemIn:
+      properties:
+        source_type:
+          type: string
+          const: show
+          title: Source Type
+          default: show
+        source_id:
+          type: string
+          title: Source Id
+          description: Show id (must be in the profile's library)
+        chronology_mode:
+          type: string
+          enum:
+          - broadcast
+          - story
+          - franchise
+          title: Chronology Mode
+          default: broadcast
+        weight:
+          type: integer
+          maximum: 10.0
+          minimum: 1.0
+          title: Weight
+          default: 1
+        block_size:
+          type: integer
+          maximum: 20.0
+          minimum: 1.0
+          title: Block Size
+          default: 1
+        skip_watched:
+          type: boolean
+          title: Skip Watched
+          default: true
+      type: object
+      required:
+      - source_id
+      title: ChannelItemIn
+    ChannelItemOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        position:
+          type: integer
+          title: Position
+        source_type:
+          type: string
+          title: Source Type
+        source_id:
+          type: string
+          title: Source Id
+        title:
+          type: string
+          title: Title
+        chronology_mode:
+          type: string
+          title: Chronology Mode
+        weight:
+          type: integer
+          title: Weight
+        block_size:
+          type: integer
+          title: Block Size
+        status:
+          type: string
+          title: Status
+        skip_watched:
+          type: boolean
+          title: Skip Watched
+        next_episode:
+          anyOf:
+          - $ref: '#/components/schemas/EpisodeBrief'
+          - type: 'null'
+        finished:
+          type: boolean
+          title: Finished
+      type: object
+      required:
+      - id
+      - position
+      - source_type
+      - source_id
+      - title
+      - chronology_mode
+      - weight
+      - block_size
+      - status
+      - skip_watched
+      - next_episode
+      - finished
+      title: ChannelItemOut
+    ChannelItemUpdate:
+      properties:
+        weight:
+          anyOf:
+          - type: integer
+            maximum: 10.0
+            minimum: 1.0
+          - type: 'null'
+          title: Weight
+        block_size:
+          anyOf:
+          - type: integer
+            maximum: 20.0
+            minimum: 1.0
+          - type: 'null'
+          title: Block Size
+        status:
+          anyOf:
+          - type: string
+            enum:
+            - active
+            - paused
+          - type: 'null'
+          title: Status
+        skip_watched:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Skip Watched
+      type: object
+      title: ChannelItemUpdate
+    ChannelOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        name:
+          type: string
+          title: Name
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        rotation_rule:
+          type: string
+          title: Rotation Rule
+        status:
+          type: string
+          title: Status
+        items:
+          items:
+            $ref: '#/components/schemas/ChannelItemOut'
+          type: array
+          title: Items
+        schedules:
+          items:
+            $ref: '#/components/schemas/ScheduleOut'
+          type: array
+          title: Schedules
+        next_start:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Next Start
+      type: object
+      required:
+      - id
+      - name
+      - description
+      - rotation_rule
+      - status
+      - items
+      - schedules
+      - next_start
+      title: ChannelOut
+    ChannelUpdate:
+      properties:
+        name:
+          anyOf:
+          - type: string
+            maxLength: 80
+            minLength: 1
+          - type: 'null'
+          title: Name
+        description:
+          anyOf:
+          - type: string
+            maxLength: 300
+          - type: 'null'
+          title: Description
+        rotation_rule:
+          anyOf:
+          - type: string
+            enum:
+            - round_robin
+            - block
+            - fill_to_duration
+          - type: 'null'
+          title: Rotation Rule
+        status:
+          anyOf:
+          - type: string
+            enum:
+            - active
+            - paused
+          - type: 'null'
+          title: Status
+      type: object
+      title: ChannelUpdate
+    CursorJump:
+      properties:
+        episode_id:
+          type: string
+          title: Episode Id
+      type: object
+      required:
+      - episode_id
+      title: CursorJump
     DeclaredProviders:
       properties:
         provider_slugs:
@@ -765,6 +2428,112 @@ components:
       - last_seen_at
       - created_at
       title: DeviceOut
+    EpisodeBrief:
+      properties:
+        id:
+          type: string
+          title: Id
+        season:
+          type: integer
+          title: Season
+        episode:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Episode
+        title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Title
+        runtime_minutes:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Runtime Minutes
+        air_date:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Air Date
+        is_special:
+          type: boolean
+          title: Is Special
+          default: false
+      type: object
+      required:
+      - id
+      - season
+      - episode
+      - title
+      - runtime_minutes
+      title: EpisodeBrief
+    EpisodeWithStatus:
+      properties:
+        id:
+          type: string
+          title: Id
+        season:
+          type: integer
+          title: Season
+        episode:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Episode
+        title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Title
+        runtime_minutes:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Runtime Minutes
+        air_date:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Air Date
+        is_special:
+          type: boolean
+          title: Is Special
+          default: false
+        overview:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Overview
+        status:
+          type: string
+          enum:
+          - unwatched
+          - started
+          - in_progress
+          - completed
+          - skipped
+          title: Status
+      type: object
+      required:
+      - id
+      - season
+      - episode
+      - title
+      - runtime_minutes
+      - status
+      title: EpisodeWithStatus
+    Guide:
+      properties:
+        slots:
+          items:
+            $ref: '#/components/schemas/Slot'
+          type: array
+          title: Slots
+      type: object
+      required:
+      - slots
+      title: Guide
     HTTPValidationError:
       properties:
         detail:
@@ -793,6 +2562,240 @@ components:
       - version
       - api_version
       title: Health
+    HistoryMark:
+      properties:
+        item_type:
+          type: string
+          const: episode
+          title: Item Type
+          default: episode
+        item_id:
+          type: string
+          title: Item Id
+        status:
+          type: string
+          enum:
+          - completed
+          - skipped
+          - unwatched
+          title: Status
+      type: object
+      required:
+      - item_id
+      - status
+      title: HistoryMark
+    HistoryMarkShowUpTo:
+      properties:
+        episode_id:
+          type: string
+          title: Episode Id
+          description: Mark this episode and every earlier one (broadcast order) as
+            watched
+      type: object
+      required:
+      - episode_id
+      title: HistoryMarkShowUpTo
+    HistoryOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        item_type:
+          type: string
+          title: Item Type
+        item_id:
+          type: string
+          title: Item Id
+        status:
+          type: string
+          title: Status
+        source:
+          type: string
+          title: Source
+        watched_at:
+          type: string
+          format: date-time
+          title: Watched At
+        platform:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Platform
+        title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Title
+      type: object
+      required:
+      - id
+      - item_type
+      - item_id
+      - status
+      - source
+      - watched_at
+      - platform
+      title: HistoryOut
+    Home:
+      properties:
+        now:
+          anyOf:
+          - $ref: '#/components/schemas/Slot'
+          - type: 'null'
+        up_next:
+          items:
+            $ref: '#/components/schemas/Slot'
+          type: array
+          title: Up Next
+        continue_watching:
+          items:
+            $ref: '#/components/schemas/Slot'
+          type: array
+          title: Continue Watching
+          default: []
+        new_youtube:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          title: New Youtube
+          default: []
+        channels:
+          items:
+            $ref: '#/components/schemas/HomeChannel'
+          type: array
+          title: Channels
+        pending_confirmation:
+          anyOf:
+          - $ref: '#/components/schemas/PendingConfirmation'
+          - type: 'null'
+        timezone:
+          type: string
+          title: Timezone
+      type: object
+      required:
+      - now
+      - up_next
+      - channels
+      - pending_confirmation
+      - timezone
+      title: Home
+    HomeChannel:
+      properties:
+        id:
+          type: string
+          title: Id
+        name:
+          type: string
+          title: Name
+        next_start:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Next Start
+      type: object
+      required:
+      - id
+      - name
+      - next_start
+      title: HomeChannel
+    LibraryAdd:
+      properties:
+        show_external:
+          $ref: '#/components/schemas/ShowExternalRef'
+        preferred_provider:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Preferred Provider
+          description: Provider slug; omitted = use the suggestion
+        chronology_mode:
+          type: string
+          enum:
+          - broadcast
+          - story
+          - franchise
+          title: Chronology Mode
+          default: broadcast
+        include_specials:
+          type: boolean
+          title: Include Specials
+          default: false
+      type: object
+      required:
+      - show_external
+      title: LibraryAdd
+    LibraryEntryOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        show:
+          $ref: '#/components/schemas/ShowOut'
+        preferred_provider:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Preferred Provider
+        chronology_mode:
+          type: string
+          title: Chronology Mode
+        status:
+          type: string
+          title: Status
+        include_specials:
+          type: boolean
+          title: Include Specials
+        watched_count:
+          type: integer
+          title: Watched Count
+        next_episode:
+          anyOf:
+          - $ref: '#/components/schemas/EpisodeBrief'
+          - type: 'null'
+      type: object
+      required:
+      - id
+      - show
+      - preferred_provider
+      - chronology_mode
+      - status
+      - include_specials
+      - watched_count
+      - next_episode
+      title: LibraryEntryOut
+    LibraryUpdate:
+      properties:
+        preferred_provider:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Preferred Provider
+        chronology_mode:
+          anyOf:
+          - type: string
+            enum:
+            - broadcast
+            - story
+            - franchise
+          - type: 'null'
+          title: Chronology Mode
+        status:
+          anyOf:
+          - type: string
+            enum:
+            - active
+            - paused
+          - type: 'null'
+          title: Status
+        include_specials:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Include Specials
+      type: object
+      title: LibraryUpdate
     MeResponse:
       properties:
         account:
@@ -936,6 +2939,36 @@ components:
       - expires_at
       - poll_interval_s
       title: PairStartResponse
+    PauseRequest:
+      properties:
+        until:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Until
+          description: Omit to pause until resumed
+      type: object
+      title: PauseRequest
+    PendingConfirmation:
+      properties:
+        session_id:
+          type: string
+          title: Session Id
+        title:
+          type: string
+          title: Title
+        slot_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Slot Id
+      type: object
+      required:
+      - session_id
+      - title
+      - slot_id
+      title: PendingConfirmation
     PinRequest:
       properties:
         pin:
@@ -946,6 +2979,50 @@ components:
       required:
       - pin
       title: PinRequest
+    PlaybackPlan:
+      properties:
+        type:
+          type: string
+          enum:
+          - in_app
+          - deep_link
+          - open_app
+          - manual
+          title: Type
+        android_package:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Android Package
+        verified:
+          type: boolean
+          title: Verified
+          default: false
+        instructions:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Instructions
+      type: object
+      required:
+      - type
+      title: PlaybackPlan
+    PlaybackResolve:
+      properties:
+        plans:
+          items:
+            $ref: '#/components/schemas/PlaybackPlan'
+          type: array
+          title: Plans
+        capability_summary:
+          type: string
+          title: Capability Summary
+      type: object
+      required:
+      - plans
+      - capability_summary
+      title: PlaybackResolve
     Preferences:
       properties:
         values:
@@ -1082,6 +3159,463 @@ components:
       - capabilities
       - summary
       title: ProviderOut
+    ReorderRequest:
+      properties:
+        item_ids:
+          items:
+            type: string
+          type: array
+          title: Item Ids
+      type: object
+      required:
+      - item_ids
+      title: ReorderRequest
+    ScheduleIn:
+      properties:
+        kind:
+          type: string
+          enum:
+          - nightly
+          - weekly
+          - continuous
+          title: Kind
+          default: nightly
+        start_time_local:
+          type: string
+          pattern: ^([01]\d|2[0-3]):[0-5]\d$
+          title: Start Time Local
+          default: '20:00'
+        days_of_week:
+          type: integer
+          maximum: 127.0
+          minimum: 1.0
+          title: Days Of Week
+          description: 'Bitmask: Mon=1, Tue=2, Wed=4, Thu=8, Fri=16, Sat=32, Sun=64'
+          default: 127
+        block_duration_minutes:
+          anyOf:
+          - type: integer
+            maximum: 1440.0
+            minimum: 15.0
+          - type: 'null'
+          title: Block Duration Minutes
+        transition_seconds:
+          type: integer
+          maximum: 600.0
+          minimum: 0.0
+          title: Transition Seconds
+          default: 60
+      type: object
+      title: ScheduleIn
+    ScheduleOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        channel_id:
+          type: string
+          title: Channel Id
+        kind:
+          type: string
+          title: Kind
+        start_time_local:
+          type: string
+          title: Start Time Local
+        days_of_week:
+          type: integer
+          title: Days Of Week
+        block_duration_minutes:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Block Duration Minutes
+        transition_seconds:
+          type: integer
+          title: Transition Seconds
+        paused_from:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Paused From
+        paused_until:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Paused Until
+      type: object
+      required:
+      - id
+      - channel_id
+      - kind
+      - start_time_local
+      - days_of_week
+      - block_duration_minutes
+      - transition_seconds
+      - paused_from
+      - paused_until
+      title: ScheduleOut
+    ScheduleUpdate:
+      properties:
+        kind:
+          anyOf:
+          - type: string
+            enum:
+            - nightly
+            - weekly
+            - continuous
+          - type: 'null'
+          title: Kind
+        start_time_local:
+          anyOf:
+          - type: string
+            pattern: ^([01]\d|2[0-3]):[0-5]\d$
+          - type: 'null'
+          title: Start Time Local
+        days_of_week:
+          anyOf:
+          - type: integer
+            maximum: 127.0
+            minimum: 1.0
+          - type: 'null'
+          title: Days Of Week
+        block_duration_minutes:
+          anyOf:
+          - type: integer
+            maximum: 1440.0
+            minimum: 15.0
+          - type: 'null'
+          title: Block Duration Minutes
+        transition_seconds:
+          anyOf:
+          - type: integer
+            maximum: 600.0
+            minimum: 0.0
+          - type: 'null'
+          title: Transition Seconds
+      type: object
+      title: ScheduleUpdate
+    SeasonOut:
+      properties:
+        season:
+          type: integer
+          title: Season
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Name
+        episodes:
+          items:
+            $ref: '#/components/schemas/EpisodeWithStatus'
+          type: array
+          title: Episodes
+      type: object
+      required:
+      - season
+      - name
+      - episodes
+      title: SeasonOut
+    SessionOut:
+      properties:
+        session_id:
+          type: string
+          title: Session Id
+      type: object
+      required:
+      - session_id
+      title: SessionOut
+    SessionOutcome:
+      properties:
+        outcome:
+          type: string
+          enum:
+          - completed
+          - partial
+          - abandoned
+          title: Outcome
+      type: object
+      required:
+      - outcome
+      title: SessionOutcome
+    SessionStart:
+      properties:
+        item_type:
+          type: string
+          const: episode
+          title: Item Type
+          default: episode
+        item_id:
+          type: string
+          title: Item Id
+        slot_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Slot Id
+        plan_type:
+          type: string
+          enum:
+          - in_app
+          - deep_link
+          - open_app
+          - manual
+          title: Plan Type
+      type: object
+      required:
+      - item_id
+      - plan_type
+      title: SessionStart
+    ShowCandidate:
+      properties:
+        source:
+          type: string
+          const: tvmaze
+          title: Source
+        external_id:
+          type: integer
+          title: External Id
+        title:
+          type: string
+          title: Title
+        year_start:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Year Start
+        year_end:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Year End
+        status:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Status
+        network:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Network
+        overview:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Overview
+        poster_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Poster Url
+        suggested_provider:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Suggested Provider
+          description: Best guess from the show's network; the user can change it
+        in_library:
+          type: boolean
+          title: In Library
+          default: false
+      type: object
+      required:
+      - source
+      - external_id
+      - title
+      title: ShowCandidate
+    ShowDetail:
+      properties:
+        show:
+          $ref: '#/components/schemas/ShowOut'
+        seasons:
+          items:
+            $ref: '#/components/schemas/SeasonOut'
+          type: array
+          title: Seasons
+        attribution:
+          type: string
+          title: Attribution
+      type: object
+      required:
+      - show
+      - seasons
+      - attribution
+      title: ShowDetail
+    ShowExternalRef:
+      properties:
+        source:
+          type: string
+          const: tvmaze
+          title: Source
+          default: tvmaze
+        id:
+          type: integer
+          title: Id
+      type: object
+      required:
+      - id
+      title: ShowExternalRef
+    ShowOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        title:
+          type: string
+          title: Title
+        year_start:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Year Start
+        year_end:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Year End
+        status:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Status
+        network:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Network
+        overview:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Overview
+        poster_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Poster Url
+        episode_count:
+          type: integer
+          title: Episode Count
+      type: object
+      required:
+      - id
+      - title
+      - year_start
+      - year_end
+      - status
+      - network
+      - overview
+      - poster_url
+      - episode_count
+      title: ShowOut
+    Slot:
+      properties:
+        id:
+          type: string
+          title: Id
+        channel_id:
+          type: string
+          title: Channel Id
+        channel:
+          type: string
+          title: Channel
+        schedule_id:
+          type: string
+          title: Schedule Id
+        starts_at:
+          type: string
+          format: date-time
+          title: Starts At
+        ends_at_estimated:
+          type: string
+          format: date-time
+          title: Ends At Estimated
+        item:
+          $ref: '#/components/schemas/SlotItem'
+        state:
+          type: string
+          title: State
+        order_confidence:
+          type: string
+          enum:
+          - confirmed
+          - likely
+          - estimated
+          title: Order Confidence
+          default: confirmed
+        generation:
+          type: integer
+          title: Generation
+      type: object
+      required:
+      - id
+      - channel_id
+      - channel
+      - schedule_id
+      - starts_at
+      - ends_at_estimated
+      - item
+      - state
+      - generation
+      title: Slot
+    SlotItem:
+      properties:
+        type:
+          type: string
+          const: episode
+          title: Type
+        id:
+          type: string
+          title: Id
+        show_id:
+          type: string
+          title: Show Id
+        show:
+          type: string
+          title: Show
+        season:
+          type: integer
+          title: Season
+        episode:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Episode
+        title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Title
+        runtime_minutes:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Runtime Minutes
+        provider:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Provider
+        provider_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Provider Name
+      type: object
+      required:
+      - type
+      - id
+      - show_id
+      - show
+      - season
+      - episode
+      - title
+      - runtime_minutes
+      - provider
+      - provider_name
+      title: SlotItem
     UnlockResponse:
       properties:
         unlocked:

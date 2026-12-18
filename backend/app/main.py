@@ -8,7 +8,7 @@ from sqlalchemy import inspect
 
 from app import __version__, errors
 from app.admin.routes import router as admin_router
-from app.api import devices, profiles, providers, system
+from app.api import channels, devices, history, library, playback, profiles, providers, system
 from app.db import SessionLocal, engine
 from app.services.seed import seed_providers
 
@@ -30,7 +30,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     errors.install(app)
-    for module in (system, devices, profiles, providers):
+    for module in (system, devices, profiles, providers, library, history, channels, playback):
         app.include_router(module.router, prefix="/v1")
     app.include_router(admin_router)
 

@@ -2,38 +2,219 @@
   "_comment": "Provider capability data from Phase 0 research (docs/PROVIDER-CAPABILITIES.md). Values: yes, partial, unverified, no, policy_no. Nothing here is verified on the owner's devices yet; verified_on_device_at is only set after a real test (Phase 5).",
   "research_date": "2026-12-17",
   "defaults": {
-    "show_discovery": "no", "episode_identification": "no", "availability": "partial", "deep_link": "no",
-    "direct_playback": "no", "playback_status": "no", "resume_position": "no", "auto_transition": "no", "auto_return": "no"
+    "show_discovery": "no",
+    "episode_identification": "no",
+    "availability": "partial",
+    "deep_link": "no",
+    "direct_playback": "no",
+    "playback_status": "no",
+    "resume_position": "no",
+    "auto_transition": "no",
+    "auto_return": "no"
   },
   "platform_defaults": {
-    "android_tv": {"deep_link": "unverified", "source_url": "https://developer.android.com/training/package-visibility/use-cases"},
-    "google_tv": {"deep_link": "unverified", "source_url": "https://developer.android.com/training/package-visibility/use-cases"},
-    "roku": {"deep_link": "policy_no", "source_url": "https://developer.roku.com/dev/docs/external-control-api",
-             "notes": "Roku forbids apps from issuing ECP commands, so TVShuffle cannot open other Roku apps. Manual instructions only."}
+    "android_tv": {
+      "deep_link": "unverified",
+      "source_url": "https://developer.android.com/training/package-visibility/use-cases"
+    },
+    "google_tv": {
+      "deep_link": "unverified",
+      "source_url": "https://developer.android.com/training/package-visibility/use-cases"
+    },
+    "roku": {
+      "deep_link": "policy_no",
+      "source_url": "https://developer.roku.com/dev/docs/external-control-api",
+      "notes": "Roku forbids apps from issuing ECP commands, so TVShuffle cannot open other Roku apps. Manual instructions only."
+    }
   },
   "providers": [
-    {"slug": "youtube", "name": "YouTube", "kind": "youtube",
-     "all": {"show_discovery": "yes", "episode_identification": "yes", "availability": "yes"},
-     "android_tv": {"deep_link": "yes", "direct_playback": "yes", "playback_status": "yes", "resume_position": "yes",
-                    "auto_transition": "yes", "auto_return": "yes", "source_url": "https://developers.google.com/youtube/iframe_api_reference",
-                    "notes": "Plays inside TVShuffle with the YouTube IFrame Player API; can also hand off to the YouTube app."},
-     "google_tv": {"deep_link": "yes", "direct_playback": "yes", "playback_status": "yes", "resume_position": "yes",
-                   "auto_transition": "yes", "auto_return": "yes", "source_url": "https://developers.google.com/youtube/iframe_api_reference",
-                   "notes": "Plays inside TVShuffle with the YouTube IFrame Player API; can also hand off to the YouTube app."},
-     "roku": {"notes": "Roku has no sanctioned way to play YouTube inside another app and forbids launching apps. Watch in the YouTube app, then confirm in TVShuffle."}},
-    {"slug": "youtube_tv", "name": "YouTube TV", "kind": "live_tv",
-     "all": {"availability": "no"},
-     "android_tv": {"notes": "Open app only. No public API for DVR, guide or playback."},
-     "google_tv": {"notes": "Open app only. No public API for DVR, guide or playback."}},
-    {"slug": "netflix", "name": "Netflix", "kind": "subscription_streaming"},
-    {"slug": "prime_video", "name": "Prime Video", "kind": "subscription_streaming"},
-    {"slug": "disney_plus", "name": "Disney+", "kind": "subscription_streaming"},
-    {"slug": "hulu", "name": "Hulu", "kind": "subscription_streaming"},
-    {"slug": "apple_tv", "name": "Apple TV+", "kind": "subscription_streaming"},
-    {"slug": "paramount_plus", "name": "Paramount+", "kind": "subscription_streaming"},
-    {"slug": "peacock", "name": "Peacock", "kind": "subscription_streaming"},
-    {"slug": "max", "name": "HBO Max", "kind": "subscription_streaming"},
-    {"slug": "espn", "name": "ESPN", "kind": "live_tv",
-     "all": {"availability": "no", "notes": "Mostly live sports; episodic scheduling does not apply. Open app or manual only."}}
-  ]
+    {
+      "slug": "youtube",
+      "name": "YouTube",
+      "kind": "youtube",
+      "all": {
+        "show_discovery": "yes",
+        "episode_identification": "yes",
+        "availability": "yes"
+      },
+      "android_tv": {
+        "deep_link": "yes",
+        "direct_playback": "yes",
+        "playback_status": "yes",
+        "resume_position": "yes",
+        "auto_transition": "yes",
+        "auto_return": "yes",
+        "source_url": "https://developers.google.com/youtube/iframe_api_reference",
+        "notes": "Plays inside TVShuffle with the YouTube IFrame Player API; can also hand off to the YouTube app."
+      },
+      "google_tv": {
+        "deep_link": "yes",
+        "direct_playback": "yes",
+        "playback_status": "yes",
+        "resume_position": "yes",
+        "auto_transition": "yes",
+        "auto_return": "yes",
+        "source_url": "https://developers.google.com/youtube/iframe_api_reference",
+        "notes": "Plays inside TVShuffle with the YouTube IFrame Player API; can also hand off to the YouTube app."
+      },
+      "roku": {
+        "notes": "Roku has no sanctioned way to play YouTube inside another app and forbids launching apps. Watch in the YouTube app, then confirm in TVShuffle."
+      },
+      "android_package": "com.google.android.youtube.tv",
+      "tvmaze_names": [
+        "YouTube"
+      ],
+      "network_hints": []
+    },
+    {
+      "slug": "youtube_tv",
+      "name": "YouTube TV",
+      "kind": "live_tv",
+      "all": {
+        "availability": "no"
+      },
+      "android_tv": {
+        "notes": "Open app only. No public API for DVR, guide or playback."
+      },
+      "google_tv": {
+        "notes": "Open app only. No public API for DVR, guide or playback."
+      },
+      "android_package": "com.google.android.youtube.tvunplugged",
+      "tvmaze_names": [
+        "YouTube TV"
+      ],
+      "network_hints": []
+    },
+    {
+      "slug": "netflix",
+      "name": "Netflix",
+      "kind": "subscription_streaming",
+      "android_package": "com.netflix.ninja",
+      "tvmaze_names": [
+        "Netflix"
+      ],
+      "network_hints": []
+    },
+    {
+      "slug": "prime_video",
+      "name": "Prime Video",
+      "kind": "subscription_streaming",
+      "android_package": "com.amazon.amazonvideo.livingroom",
+      "tvmaze_names": [
+        "Prime Video",
+        "Amazon Prime Video",
+        "Amazon"
+      ],
+      "network_hints": []
+    },
+    {
+      "slug": "disney_plus",
+      "name": "Disney+",
+      "kind": "subscription_streaming",
+      "android_package": "com.disney.disneyplus",
+      "tvmaze_names": [
+        "Disney+"
+      ],
+      "network_hints": [
+        "Disney Channel"
+      ]
+    },
+    {
+      "slug": "hulu",
+      "name": "Hulu",
+      "kind": "subscription_streaming",
+      "android_package": "com.hulu.livingroomplus",
+      "tvmaze_names": [
+        "Hulu"
+      ],
+      "network_hints": [
+        "ABC",
+        "FX",
+        "FXX"
+      ]
+    },
+    {
+      "slug": "apple_tv",
+      "name": "Apple TV+",
+      "kind": "subscription_streaming",
+      "android_package": "com.apple.atve.androidtv.appletv",
+      "tvmaze_names": [
+        "Apple TV+",
+        "Apple TV"
+      ],
+      "network_hints": []
+    },
+    {
+      "slug": "paramount_plus",
+      "name": "Paramount+",
+      "kind": "subscription_streaming",
+      "android_package": "com.cbs.ott",
+      "tvmaze_names": [
+        "Paramount+",
+        "CBS All Access"
+      ],
+      "network_hints": [
+        "CBS",
+        "Paramount Network",
+        "Nickelodeon",
+        "MTV",
+        "Comedy Central",
+        "Showtime"
+      ]
+    },
+    {
+      "slug": "peacock",
+      "name": "Peacock",
+      "kind": "subscription_streaming",
+      "android_package": "com.peacocktv.peacockandroid",
+      "tvmaze_names": [
+        "Peacock"
+      ],
+      "network_hints": [
+        "NBC",
+        "Bravo",
+        "USA Network",
+        "Syfy"
+      ]
+    },
+    {
+      "slug": "max",
+      "name": "HBO Max",
+      "kind": "subscription_streaming",
+      "android_package": "com.wbd.stream",
+      "tvmaze_names": [
+        "HBO Max",
+        "Max",
+        "HBO"
+      ],
+      "network_hints": [
+        "HBO",
+        "TBS",
+        "TNT",
+        "CNN",
+        "Discovery",
+        "TLC",
+        "HGTV",
+        "Food Network"
+      ]
+    },
+    {
+      "slug": "espn",
+      "name": "ESPN",
+      "kind": "live_tv",
+      "all": {
+        "availability": "no",
+        "notes": "Mostly live sports; episodic scheduling does not apply. Open app or manual only."
+      },
+      "android_package": "com.espn.gtv",
+      "tvmaze_names": [
+        "ESPN+",
+        "ESPN"
+      ],
+      "network_hints": [
+        "ESPN"
+      ]
+    }
+  ],
+  "_comment_extra": "android_package values are believed correct from public listings but are UNVERIFIED on the owner's devices (Phase 5). tvmaze_names match TVmaze webChannel names exactly; network_hints map broadcast/cable networks to the service that usually streams them and are only suggestions the user can change."
 }

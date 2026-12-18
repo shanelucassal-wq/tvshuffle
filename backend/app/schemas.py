@@ -148,3 +148,292 @@ class ProviderOut(BaseModel):
 
 class DeclaredProviders(BaseModel):
     provider_slugs: list[str]
+
+
+# ---------- library ----------
+class ShowCandidate(BaseModel):
+    source: Literal["tvmaze"]
+    external_id: int
+    title: str
+    year_start: int | None = None
+    year_end: int | None = None
+    status: str | None = None
+    network: str | None = None
+    overview: str | None = None
+    poster_url: str | None = None
+    suggested_provider: str | None = Field(None, description="Best guess from the show's network; the user can change it")
+    in_library: bool = False
+
+
+class CatalogSearch(BaseModel):
+    results: list[ShowCandidate]
+    attribution: str
+
+
+class ShowExternalRef(BaseModel):
+    source: Literal["tvmaze"] = "tvmaze"
+    id: int
+
+
+class LibraryAdd(BaseModel):
+    show_external: ShowExternalRef
+    preferred_provider: str | None = Field(None, description="Provider slug; omitted = use the suggestion")
+    chronology_mode: Literal["broadcast", "story", "franchise"] = "broadcast"
+    include_specials: bool = False
+
+
+class LibraryUpdate(BaseModel):
+    preferred_provider: str | None = None
+    chronology_mode: Literal["broadcast", "story", "franchise"] | None = None
+    status: Literal["active", "paused"] | None = None
+    include_specials: bool | None = None
+
+
+class EpisodeBrief(BaseModel):
+    id: str
+    season: int
+    episode: int | None
+    title: str | None
+    runtime_minutes: int | None
+    air_date: str | None = None
+    is_special: bool = False
+
+
+class ShowOut(BaseModel):
+    id: str
+    title: str
+    year_start: int | None
+    year_end: int | None
+    status: str | None
+    network: str | None
+    overview: str | None
+    poster_url: str | None
+    episode_count: int
+
+
+class LibraryEntryOut(BaseModel):
+    id: str
+    show: ShowOut
+    preferred_provider: str | None
+    chronology_mode: str
+    status: str
+    include_specials: bool
+    watched_count: int
+    next_episode: EpisodeBrief | None
+
+
+class EpisodeWithStatus(EpisodeBrief):
+    overview: str | None = None
+    status: Literal["unwatched", "started", "in_progress", "completed", "skipped"]
+
+
+class SeasonOut(BaseModel):
+    season: int
+    name: str | None
+    episodes: list[EpisodeWithStatus]
+
+
+class ShowDetail(BaseModel):
+    show: ShowOut
+    seasons: list[SeasonOut]
+    attribution: str
+
+
+# ---------- history ----------
+class HistoryMark(BaseModel):
+    item_type: Literal["episode"] = "episode"
+    item_id: str
+    status: Literal["completed", "skipped", "unwatched"]
+
+
+class HistoryMarkShowUpTo(BaseModel):
+    episode_id: str = Field(description="Mark this episode and every earlier one (broadcast order) as watched")
+
+
+class HistoryOut(BaseModel):
+    id: str
+    item_type: str
+    item_id: str
+    status: str
+    source: str
+    watched_at: datetime
+    platform: str | None
+    title: str | None = None
+
+
+# ---------- channels ----------
+class ChannelItemIn(BaseModel):
+    source_type: Literal["show"] = "show"
+    source_id: str = Field(description="Show id (must be in the profile's library)")
+    chronology_mode: Literal["broadcast", "story", "franchise"] = "broadcast"
+    weight: int = Field(1, ge=1, le=10)
+    block_size: int = Field(1, ge=1, le=20)
+    skip_watched: bool = True
+
+
+class ChannelItemUpdate(BaseModel):
+    weight: int | None = Field(None, ge=1, le=10)
+    block_size: int | None = Field(None, ge=1, le=20)
+    status: Literal["active", "paused"] | None = None
+    skip_watched: bool | None = None
+
+
+class ChannelItemOut(BaseModel):
+    id: str
+    position: int
+    source_type: str
+    source_id: str
+    title: str
+    chronology_mode: str
+    weight: int
+    block_size: int
+    status: str
+    skip_watched: bool
+    next_episode: EpisodeBrief | None
+    finished: bool
+
+
+class ScheduleIn(BaseModel):
+    kind: Literal["nightly", "weekly", "continuous"] = "nightly"
+    start_time_local: str = Field("20:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    days_of_week: int = Field(127, ge=1, le=127, description="Bitmask: Mon=1, Tue=2, Wed=4, Thu=8, Fri=16, Sat=32, Sun=64")
+    block_duration_minutes: int | None = Field(None, ge=15, le=1440)
+    transition_seconds: int = Field(60, ge=0, le=600)
+
+
+class ScheduleUpdate(BaseModel):
+    kind: Literal["nightly", "weekly", "continuous"] | None = None
+    start_time_local: str | None = Field(None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    days_of_week: int | None = Field(None, ge=1, le=127)
+    block_duration_minutes: int | None = Field(None, ge=15, le=1440)
+    transition_seconds: int | None = Field(None, ge=0, le=600)
+
+
+class ScheduleOut(BaseModel):
+    id: str
+    channel_id: str
+    kind: str
+    start_time_local: str
+    days_of_week: int
+    block_duration_minutes: int | None
+    transition_seconds: int
+    paused_from: datetime | None
+    paused_until: datetime | None
+
+
+class PauseRequest(BaseModel):
+    until: datetime | None = Field(None, description="Omit to pause until resumed")
+
+
+class ChannelIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    description: str | None = Field(None, max_length=300)
+    rotation_rule: Literal["round_robin", "block", "fill_to_duration"] = "round_robin"
+    schedule: ScheduleIn | None = Field(None, description="Optional first schedule; default nightly at 20:00")
+
+
+class ChannelUpdate(BaseModel):
+    name: str | None = Field(None, min_length=1, max_length=80)
+    description: str | None = Field(None, max_length=300)
+    rotation_rule: Literal["round_robin", "block", "fill_to_duration"] | None = None
+    status: Literal["active", "paused"] | None = None
+
+
+class ChannelOut(BaseModel):
+    id: str
+    name: str
+    description: str | None
+    rotation_rule: str
+    status: str
+    items: list[ChannelItemOut]
+    schedules: list[ScheduleOut]
+    next_start: datetime | None
+
+
+class ReorderRequest(BaseModel):
+    item_ids: list[str]
+
+
+class CursorJump(BaseModel):
+    episode_id: str
+
+
+# ---------- guide / slots ----------
+class SlotItem(BaseModel):
+    type: Literal["episode"]
+    id: str
+    show_id: str
+    show: str
+    season: int
+    episode: int | None
+    title: str | None
+    runtime_minutes: int | None
+    provider: str | None
+    provider_name: str | None
+
+
+class Slot(BaseModel):
+    id: str
+    channel_id: str
+    channel: str
+    schedule_id: str
+    starts_at: datetime
+    ends_at_estimated: datetime
+    item: SlotItem
+    state: str
+    order_confidence: Literal["confirmed", "likely", "estimated"] = "confirmed"
+    generation: int
+
+
+class Guide(BaseModel):
+    slots: list[Slot]
+
+
+# ---------- playback ----------
+class PlaybackPlan(BaseModel):
+    type: Literal["in_app", "deep_link", "open_app", "manual"]
+    android_package: str | None = None
+    verified: bool = False
+    instructions: dict[str, Any] | None = None
+
+
+class PlaybackResolve(BaseModel):
+    plans: list[PlaybackPlan]
+    capability_summary: str
+
+
+class SessionStart(BaseModel):
+    item_type: Literal["episode"] = "episode"
+    item_id: str
+    slot_id: str | None = None
+    plan_type: Literal["in_app", "deep_link", "open_app", "manual"]
+
+
+class SessionOut(BaseModel):
+    session_id: str
+
+
+class SessionOutcome(BaseModel):
+    outcome: Literal["completed", "partial", "abandoned"]
+
+
+class PendingConfirmation(BaseModel):
+    session_id: str
+    title: str
+    slot_id: str | None
+
+
+class HomeChannel(BaseModel):
+    id: str
+    name: str
+    next_start: datetime | None
+
+
+class Home(BaseModel):
+    now: Slot | None
+    up_next: list[Slot]
+    continue_watching: list[Slot] = []
+    new_youtube: list[dict] = []
+    channels: list[HomeChannel]
+    pending_confirmation: PendingConfirmation | None
+    timezone: str

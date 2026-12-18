@@ -19,8 +19,17 @@ NAMING = {
 }
 
 
+_frozen_now: datetime | None = None
+
+
 def utcnow() -> datetime:
-    return datetime.now(UTC)
+    """Current UTC time. Tests can freeze it with set_now() to exercise schedules deterministically."""
+    return _frozen_now or datetime.now(UTC)
+
+
+def set_now(value: datetime | None) -> None:
+    global _frozen_now
+    _frozen_now = value
 
 
 class Base(DeclarativeBase):

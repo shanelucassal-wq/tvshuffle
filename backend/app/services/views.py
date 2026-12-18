@@ -1,0 +1,105 @@
+"""Shared response builders for slots and channels."""
+
+from datetime import datetime
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.db import utcnow
+from app.models import Channel, ChannelItem, Episode, LibraryEntry, Provider, Schedule, ScheduleItem, Show
+from app.schemas import ChannelItemOut, ChannelOut, EpisodeBrief, ScheduleOut, Slot, SlotItem
+from app.security import as_utc
+from app.services import engine
+
+
+class SlotBuilder:
+    def __init__(self, db: Session, profile_id: str):
+        self.db, self.profile_id = db, profile_id
+        self._channels: dict[str, Channel] = {}
+        self._sched: dict[str, Schedule] = {}
+        self._prov: dict[str, Provider | None] = {}
+
+    def provider_for_show(self, show_id: str) -> Provider | None:
+        if show_id not in self._prov:
+            e = self.db.scalar(select(LibraryEntry).where(LibraryEntry.profile_id == self.profile_id, LibraryEntry.show_id == show_id))
+            self._prov[show_id] = e.preferred_provider if e else None
+        return self._prov[show_id]
+
+    def __call__(self, s: ScheduleItem) -> Slot:
+        sch = self._sched.get(s.schedule_id) or self.db.get(Schedule, s.schedule_id)
+        self._sched[s.schedule_id] = sch
+        ch = self._channels.get(sch.channel_id) or self.db.get(Channel, sch.channel_id)
+        self._channels[sch.channel_id] = ch
+        ep = self.db.get(Episode, s.item_id)
+        show = self.db.get(Show, ep.show_id)
+        prov = self.provider_for_show(show.id)
+        return Slot(
+            id=s.id, channel_id=ch.id, channel=ch.name, schedule_id=sch.id,
+            starts_at=as_utc(s.starts_at), ends_at_estimated=as_utc(s.ends_at_estimated),
+            item=SlotItem(type="episode", id=ep.id, show_id=show.id, show=show.title, season=ep.season_number,
+                          episode=ep.episode_number, title=ep.title, runtime_minutes=ep.runtime_minutes,
+                          provider=prov.slug if prov else None, provider_name=prov.name if prov else None),
+            state=s.state, generation=s.generation,
+        )
+
+
+def slots_for_profile(db: Session, profile_id: str, start: datetime | None = None, end: datetime | None = None,
+                      states: tuple[str, ...] | None = None) -> list[ScheduleItem]:
+    channels = list(db.scalars(select(Channel).where(Channel.profile_id == profile_id)))
+    for ch in channels:
+        engine.ensure_fresh(db, ch)
+    db.commit()
+    sched_ids = [s.id for ch in channels for s in ch.schedules]
+    if not sched_ids:
+        return []
+    q = select(ScheduleItem).where(ScheduleItem.schedule_id.in_(sched_ids))
+    if start is not None:
+        q = q.where(ScheduleItem.ends_at_estimated > start)
+    if end is not None:
+        q = q.where(ScheduleItem.starts_at < end)
+    if states:
+        q = q.where(ScheduleItem.state.in_(states))
+    return list(db.scalars(q.order_by(ScheduleItem.starts_at)))
+
+
+def schedule_out(s: Schedule) -> ScheduleOut:
+    return ScheduleOut(
+        id=s.id, channel_id=s.channel_id, kind=s.kind, start_time_local=s.start_time_local, days_of_week=s.days_of_week,
+        block_duration_minutes=s.block_duration_minutes, transition_seconds=s.transition_seconds,
+        paused_from=s.paused_from, paused_until=s.paused_until,
+    )
+
+
+def item_out(db: Session, item: ChannelItem, profile_id: str) -> ChannelItemOut:
+    show = db.get(Show, item.source_id)
+    cur = engine.ensure_cursor(db, item, profile_id)
+    eps = engine.item_episodes(db, item, profile_id)
+    nxt = None
+    if not cur.finished and cur.next_episode_id:
+        e = db.get(Episode, cur.next_episode_id)
+        if e:
+            nxt = EpisodeBrief(id=e.id, season=e.season_number, episode=e.episode_number, title=e.title,
+                               runtime_minutes=e.runtime_minutes, is_special=e.is_special)
+    return ChannelItemOut(
+        id=item.id, position=item.position, source_type=item.source_type, source_id=item.source_id,
+        title=show.title if show else "(removed show)", chronology_mode=item.chronology_mode, weight=item.weight,
+        block_size=item.block_size, status=item.status, skip_watched=engine.skip_watched(item),
+        next_episode=nxt, finished=cur.finished or not eps,
+    )
+
+
+def next_start(db: Session, ch: Channel) -> datetime | None:
+    ids = [s.id for s in ch.schedules]
+    if not ids:
+        return None
+    s = db.scalar(select(ScheduleItem).where(ScheduleItem.schedule_id.in_(ids), ScheduleItem.state == "planned",
+                                              ScheduleItem.starts_at >= utcnow()).order_by(ScheduleItem.starts_at))
+    return as_utc(s.starts_at) if s else None
+
+
+def channel_out(db: Session, ch: Channel) -> ChannelOut:
+    return ChannelOut(
+        id=ch.id, name=ch.name, description=ch.description, rotation_rule=ch.rotation_rule, status=ch.status,
+        items=[item_out(db, i, ch.profile_id) for i in ch.items], schedules=[schedule_out(s) for s in ch.schedules],
+        next_start=next_start(db, ch),
+    )

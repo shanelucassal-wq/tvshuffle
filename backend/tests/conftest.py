@@ -25,6 +25,18 @@ def alembic_config() -> Config:
 
 
 @pytest.fixture(autouse=True)
+def fake_metadata():
+    from app.db import set_now
+    from app.services import tvmaze
+    from tests.fake_tvmaze import make_client
+
+    tvmaze.set_client(make_client())
+    yield
+    tvmaze.set_client(None)
+    set_now(None)
+
+
+@pytest.fixture(autouse=True)
 def fresh_db():
     Base.metadata.drop_all(engine)
     with engine.begin() as conn:
@@ -68,3 +80,11 @@ def auth(token, profile_id=None):
     if profile_id:
         h["X-Profile-Id"] = profile_id
     return h
+
+
+@pytest.fixture
+def tv(owner_client):
+    """(client, headers) for a paired Android TV using the owner's first profile."""
+    token, _ = pair_device(owner_client)
+    pid = owner_client.get("/v1/profiles", headers=auth(token)).json()[0]["id"]
+    return owner_client, auth(token, pid)

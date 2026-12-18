@@ -1,9 +1,30 @@
 """Import every model so Base.metadata is complete (used by Alembic and tests)."""
 
 from app.models.accounts import Device, PairingCode, Profile, User, UserPreference
+from app.models.library import Episode, LibraryEntry, Season, Show
+from app.models.programming import (
+    Channel,
+    ChannelItem,
+    Cursor,
+    PlaybackSession,
+    Schedule,
+    ScheduleItem,
+    ViewingHistory,
+)
 from app.models.providers import Provider, ProviderAccount, ProviderCapability, ProviderLinkTemplate
 
 __all__ = [
+    "Channel",
+    "ChannelItem",
+    "Cursor",
+    "Episode",
+    "LibraryEntry",
+    "PlaybackSession",
+    "Schedule",
+    "ScheduleItem",
+    "Season",
+    "Show",
+    "ViewingHistory",
     "Device",
     "PairingCode",
     "Profile",
