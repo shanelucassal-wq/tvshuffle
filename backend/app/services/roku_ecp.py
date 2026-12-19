@@ -6,6 +6,7 @@ Here the TVShuffle server on the owner's PC acts as the remote. Roku's rules for
 ECP commands; the TVShuffle Roku app never does. Requires the Roku setting
 Settings > System > Advanced system settings > Control by mobile apps = Enabled/Permissive."""
 
+import time
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
@@ -58,6 +59,40 @@ def launch(ip: str, app_id: str, content_id: str | None = None, media_type: str 
     if media_type:
         params["mediaType"] = media_type
     _call("POST", ip, f"launch/{app_id}", params or None)
+
+
+def active_app(ip: str) -> str | None:
+    """Id of the app on screen (None on the Roku home screen)."""
+    root = ET.fromstring(_call("GET", ip, "query/active-app").text)
+    app = root.find("app")
+    return app.get("id") if app is not None and app.get("id") else None
+
+
+_sleep = time.sleep  # replaced in tests
+
+
+def open_show(ip: str, app_id: str, show_title: str, season: int | None, wait_s: float = 8.0) -> bool:
+    """Open a TV show inside a specific app through Roku Search (ECP search/browse with launch=true).
+
+    Roku looks the show up in its own catalog and, if that app has it, launches the app on the show. Roku
+    doesn't offer a way to pick the episode. Returns True when the app came up this way; otherwise opens the
+    app's home page instead (the old behaviour) and returns False."""
+    params = {"keyword": show_title, "title": show_title, "type": "tv-show", "provider-id": app_id,
+              "match-any": "true", "launch": "true"}
+    if season is not None:
+        params["season"] = str(season)
+    try:
+        _call("POST", ip, "search/browse", params)
+        waited = 0.0
+        while waited < wait_s:
+            _sleep(1.0)
+            waited += 1.0
+            if active_app(ip) == app_id:
+                return True
+    except (ApiError, ET.ParseError):
+        pass
+    launch(ip, app_id)
+    return False
 
 
 @dataclass

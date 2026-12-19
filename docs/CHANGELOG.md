@@ -4,6 +4,9 @@ All notable changes to TVShuffle are recorded here.
 
 ## [Unreleased]
 
+### 2026-12-18: Backend 0.4.2
+* Roku Autopilot opens the show itself through Roku Search (ECP `search/browse` with `launch=true`, the show's title, season and the chosen app). If the app doesn't come up within 8 s, it falls back to opening the app's home page. Roku has no way to pick the episode.
+
 ### 2026-12-18: Android 0.3.6
 * TVShuffle Auto: when a program or video ends, an "Up next" card counts down 10 seconds with Play now / Stop (Back also stops) before opening the next one.
 

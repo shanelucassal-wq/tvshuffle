@@ -30,6 +30,7 @@ the Roku over the home network, which Roku doesn't allow certified apps to do th
   remote control, the same one Roku's phone app uses) and asks the Roku every 10 seconds what is playing.
   When the program ends, the PC records it and opens the next program's app.
 * YouTube: the PC asks the Roku YouTube app to open the video by id (unverified; it may just open YouTube).
+* Opening: the PC asks Roku Search to open the show in the chosen app (season selected where Roku supports it); if that fails it opens the app's home page.
 * Limits: you pick the episode inside each app; Roku reports position for some apps only; if TVShuffle is
   closed on the PC nothing happens. Roku allows only one sideloaded app, so Roku has one TVShuffle app with this
   switch rather than two apps.

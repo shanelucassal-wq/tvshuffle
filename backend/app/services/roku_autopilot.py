@@ -143,11 +143,12 @@ def start(db: Session, device: Device, profile: Profile, slot: ScheduleItem) -> 
         if prov is None:
             raise ApiError(422, "no_provider", f"Choose a streaming service for {show.title} in My Shows first")
         app_id = _app_id(ip, prov.slug, prov.name)
-        ecp.launch(ip, app_id)
+        on_show = ecp.open_show(ip, app_id, show.title, ep.season_number)
         runtime = ep.runtime_minutes or 45
         num = f"Season {ep.season_number}, Episode {ep.episode_number}" if ep.episode_number is not None else "the special"
         title = f"{show.title} S{ep.season_number}E{ep.episode_number or 0}"
-        text = (f"{prov.name} is opening. Play {show.title}, {num}" + (f" ({ep.title})" if ep.title else "") +
+        where = f"{prov.name} is opening {show.title}." if on_show else f"{prov.name} is opening. Find {show.title} and play"
+        text = (f"{where} Play {num}" + (f" ({ep.title})" if ep.title else "") +
                 ". TVShuffle will open the next program when it ends.")
     for old in db.scalars(select(PlaybackSession).where(PlaybackSession.profile_id == profile.id, PlaybackSession.outcome.is_(None))):
         old.outcome, old.ended_at = "unknown", utcnow()
