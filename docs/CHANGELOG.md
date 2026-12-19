@@ -4,6 +4,10 @@ All notable changes to TVShuffle are recorded here.
 
 ## [Unreleased]
 
+### 2026-12-19: Anytime channels (backend 0.6.1, Android 0.3.9, Roku 0.7)
+* Backend: migration 0007; schedule kind `anytime` plays the lineup from whenever you press Watch, continuing the rotation; `Slot.anytime`.
+* Android 0.3.9 and Roku 0.7: "Anytime (no set time)" choice under Time; new channels start as Anytime; slots show "Next" instead of a clock time. Untested on devices.
+
 ### 2026-12-19: Phase 4 franchise chronology (backend 0.6.0, Android 0.3.8, Roku 0.6)
 * Backend: migration 0006; chronology engine; franchise channel items; crossover parts in single-show channels; `/v1/franchises`; admin franchise pages; `EpisodeBrief.show`.
 * Android 0.3.8: "Add franchise" in My Channels; next-episode labels show the other show's name. Roku 0.6: "+ Add a franchise".

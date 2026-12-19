@@ -14,8 +14,8 @@ android {
         applicationId = "com.tvshuffle.tv"
         minSdk = 26
         targetSdk = 35
-        versionCode = 12
-        versionName = "0.3.8"
+        versionCode = 13
+        versionName = "0.3.9"
     }
 
     // Two editions from one codebase, installable side by side:

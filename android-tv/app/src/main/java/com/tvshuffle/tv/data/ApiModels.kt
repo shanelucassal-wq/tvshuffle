@@ -161,7 +161,7 @@ data class ScheduleIn(
 )
 
 @Serializable
-data class ScheduleUpdate(@SerialName("start_time_local") val startTimeLocal: String)
+data class ScheduleUpdate(@SerialName("start_time_local") val startTimeLocal: String? = null, val kind: String? = null)
 
 @Serializable
 data class ScheduleOut(
@@ -219,6 +219,8 @@ data class Slot(
     @SerialName("ends_at_estimated") val endsAt: String,
     val item: SlotItem,
     val state: String,
+    /** The channel has no set time: show "Next" instead of a clock time. */
+    val anytime: Boolean = false,
 )
 
 @Serializable

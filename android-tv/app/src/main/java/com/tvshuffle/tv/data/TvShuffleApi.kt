@@ -44,8 +44,8 @@ class TvShuffleApi(
     suspend fun removeShow(entryId: String) { sendNoContent("DELETE", "/library/$entryId") }
     suspend fun providers(platform: String): List<ProviderInfo> = get("/providers?platform=$platform")
     suspend fun channels(): List<Channel> = get("/channels")
-    suspend fun createChannel(name: String, startTime: String): Channel =
-        post("/channels", ChannelIn(name = name, schedule = ScheduleIn(startTimeLocal = startTime)))
+    suspend fun createChannel(name: String, startTime: String, kind: String = "nightly"): Channel =
+        post("/channels", ChannelIn(name = name, schedule = ScheduleIn(kind = kind, startTimeLocal = startTime)))
     suspend fun deleteChannel(id: String) { sendNoContent("DELETE", "/channels/$id") }
     suspend fun addToChannel(channelId: String, sourceId: String, sourceType: String = "show", chronologyMode: String = "broadcast"): Channel =
         post("/channels/$channelId/items", ChannelItemIn(sourceId, sourceType, chronologyMode))
@@ -55,7 +55,9 @@ class TvShuffleApi(
     suspend fun reorderChannel(channelId: String, itemIds: List<String>): Channel =
         send("PUT", "/channels/$channelId/items/order", ReorderRequest(itemIds))
     suspend fun setStartTime(scheduleId: String, time: String): ScheduleOut =
-        send("PATCH", "/schedules/$scheduleId", ScheduleUpdate(time))
+        send("PATCH", "/schedules/$scheduleId", ScheduleUpdate(startTimeLocal = time, kind = "nightly"))
+    suspend fun setAnytime(scheduleId: String): ScheduleOut =
+        send("PATCH", "/schedules/$scheduleId", ScheduleUpdate(kind = "anytime"))
     suspend fun skipSlot(slotId: String): Guide = post("/slots/$slotId/skip", emptyMap<String, String>())
     suspend fun resolve(itemId: String, platform: String): PlaybackResolve =
         get("/playback/resolve?item_id=$itemId&platform=$platform")

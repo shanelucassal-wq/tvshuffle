@@ -255,9 +255,10 @@ class MainController(
     fun setProvider(e: LibraryEntry, slug: String) = launchSafe { overlay = null; api.setProvider(e.id, slug); library = api.library() }
 
     // ---------- channels ----------
-    fun createChannel(name: String, time: String) = launchSafe {
+    /** New channels have no set time ("anytime") unless a time is chosen afterwards. */
+    fun createChannel(name: String, time: String, kind: String = "anytime") = launchSafe {
         overlay = null
-        api.createChannel(name.ifBlank { "My Channel" }, time)
+        api.createChannel(name.ifBlank { "My Channel" }, time, kind)
         channels = api.channels()
     }
 
@@ -283,6 +284,12 @@ class MainController(
             val updated = api.reorderChannel(c.id, ids)
             channels = channels.map { if (it.id == updated.id) updated else it }
         }
+    }
+
+    fun setAnytime(c: Channel) = launchSafe {
+        overlay = null
+        c.schedules.firstOrNull()?.let { api.setAnytime(it.id) }
+        channels = api.channels()
     }
 
     fun setTime(c: Channel, time: String) = launchSafe {

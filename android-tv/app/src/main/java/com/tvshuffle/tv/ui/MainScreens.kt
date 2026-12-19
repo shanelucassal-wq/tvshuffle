@@ -138,7 +138,7 @@ private fun SlotCard(c: MainController, slot: Slot, big: Boolean = false) {
         Modifier.widthIn(max = if (big) 900.dp else 380.dp)
             .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp)).padding(18.dp)
     ) {
-        Muted("${formatTime(slot.startsAt, c.timezone)} · ${slot.channel}")
+        Muted((if (slot.anytime) "Next" else formatTime(slot.startsAt, c.timezone)) + " · ${slot.channel}")
         Text(slot.item.label(), style = if (big) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
         slot.item.title?.let { Text(it, color = MaterialTheme.colorScheme.onSurface) }
@@ -243,7 +243,10 @@ private fun ChannelBlock(c: MainController, ch: Channel) {
     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp)).padding(16.dp)) {
         val sched = ch.schedules.firstOrNull()
         Text(ch.name, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
-        Muted(sched?.let { "Every night at ${format24(it.startTimeLocal)}" + if (it.pausedFrom != null) " (paused)" else "" } ?: "No schedule")
+        Muted(sched?.let {
+            (if (it.kind == "anytime") "Anytime (no set time)" else "Every night at ${format24(it.startTimeLocal)}") +
+                if (it.pausedFrom != null) " (paused)" else ""
+        } ?: "No schedule")
         if (ch.items.size > 1) Muted("Use ▲ and ▼ to change the order. Tonight's lineup updates right away.")
         ch.items.forEachIndexed { i, item ->
           key(item.id) {
@@ -269,7 +272,7 @@ private fun ChannelBlock(c: MainController, ch: Channel) {
             OutlinedButton(onClick = { c.pickFranchise(ch) }) { Text("Add franchise") }
         }
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(onClick = { c.overlay = Overlay.PickTime(ch) }) { Text("Start time") }
+            OutlinedButton(onClick = { c.overlay = Overlay.PickTime(ch) }) { Text("Time") }
             OutlinedButton(onClick = { c.deleteChannel(ch) }) { Text("Delete channel") }
         }
     }
@@ -284,7 +287,7 @@ private fun ScheduleTab(c: MainController) {
         items(c.guide, key = { it.id }) { s ->
             Card(onClick = { }, modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(12.dp)) {
-                    Text(formatTime(s.startsAt, c.timezone), modifier = Modifier.width(220.dp))
+                    Text(if (s.anytime) "In line" else formatTime(s.startsAt, c.timezone), modifier = Modifier.width(220.dp))
                     Text(s.channel, modifier = Modifier.width(240.dp))
                     Text(s.item.label() + (s.item.title?.let { " · $it" } ?: ""), modifier = Modifier.weight(1f))
                     Text(if (s.state == "planned") (s.item.providerName ?: "") else s.state)
@@ -458,10 +461,15 @@ private fun OverlayDialog(c: MainController, o: Overlay) {
                     }
                 }
                 is Overlay.PickTime -> {
-                    DialogTitle("When should ${o.channel.name} start?")
+                    DialogTitle("When should ${o.channel.name} play?")
                     LazyColumn(Modifier.height(420.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        item {
+                            Button(onClick = { c.setAnytime(o.channel) }, modifier = Modifier.focusRequester(focus)) {
+                                Text("Anytime (no set time)")
+                            }
+                        }
                         items(TIMES) { t ->
-                            val mod = if (t == "20:00") Modifier.focusRequester(focus) else Modifier
+                            val mod = Modifier
                             OutlinedButton(onClick = { c.setTime(o.channel, t) }, modifier = mod) { Text(format24(t)) }
                         }
                     }
@@ -470,7 +478,7 @@ private fun OverlayDialog(c: MainController, o: Overlay) {
                     var name by remember { mutableStateOf("My Evening Channel") }
                     DialogTitle("New channel")
                     InputField(name, { name = it }, onDone = {}, modifier = Modifier.focusRequester(focus))
-                    Muted("Starts every night at 8:00 PM. You can change the time afterwards.", Modifier.padding(vertical = 10.dp))
+                    Muted("Plays whenever you press Play, in order. You can give it a set time afterwards.", Modifier.padding(vertical = 10.dp))
                     Button(onClick = { c.createChannel(name, "20:00") }) { Text("Create") }
                 }
                 is Overlay.YouTubeSignIn -> {

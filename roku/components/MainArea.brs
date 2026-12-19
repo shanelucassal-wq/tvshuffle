@@ -196,7 +196,9 @@ function briefLabel(ep as Dynamic) as String
 end function
 
 function slotRow(s as Object) as Object
-    label = fmtTime(s.starts_at) + "  ·  " + epLabel(s.item)
+    when = fmtTime(s.starts_at)
+    if s.anytime = true then when = "Next"
+    label = when + "  ·  " + epLabel(s.item)
     if s.item.provider_name <> invalid then label = label + "  ·  " + s.item.provider_name
     return { label: label, action: "slot", slot: s }
 end function
@@ -283,15 +285,17 @@ sub onListSelected()
     else if a = "pickShow" then
         api("POST", "/channels/" + m.channel.id + "/items", { source_id: row.showId }, "onChannelChanged")
     else if a = "channelTime" then
-        rows = []
+        rows = [{ label: "Anytime (no set time)", action: "setAnytime" }]
         for each t in ["17:00", "17:30", "18:00", "18:30", "19:00", "19:30", "20:00", "20:30", "21:00", "21:30", "22:00", "22:30", "23:00"]
             rows.Push({ label: fmt24(t), action: "setTime", time: t })
         end for
         m.backStack.Push("channels")
-        setHeader("Start time for " + m.channel.name, "Every night at the time you pick")
+        setHeader("Start time for " + m.channel.name, "Anytime plays your lineup whenever you press Watch")
         setRows(rows)
     else if a = "setTime" then
-        if m.channel.schedules.Count() > 0 then api("PATCH", "/schedules/" + m.channel.schedules[0].id, { start_time_local: row.time }, "onTimeSet")
+        if m.channel.schedules.Count() > 0 then api("PATCH", "/schedules/" + m.channel.schedules[0].id, { start_time_local: row.time, kind: "nightly" }, "onTimeSet")
+    else if a = "setAnytime" then
+        if m.channel.schedules.Count() > 0 then api("PATCH", "/schedules/" + m.channel.schedules[0].id, { kind: "anytime" }, "onTimeSet")
     else if a = "channelItem" then
         m.selIndex = row.index
         showDialog(row.title, ["Change where this show plays in the lineup. Tonight updates right away."], ["Move up", "Move down", "Move to top", "Move to bottom", "Remove from channel", "Cancel"], "onChannelItemAction")
@@ -491,9 +495,15 @@ sub showChannel(c as Object)
     m.channel = c
     m.backStack = ["channels"]
     when = "No schedule"
-    if c.schedules.Count() > 0 then when = "Every night at " + fmt24(c.schedules[0].start_time_local)
+    if c.schedules.Count() > 0 then
+        if c.schedules[0].kind = "anytime" then
+            when = "Anytime (no set time)"
+        else
+            when = "Every night at " + fmt24(c.schedules[0].start_time_local)
+        end if
+    end if
     setHeader(c.name, when)
-    rows = [{ label: "+ Add a show", action: "channelAddShow" }, { label: "Start time: " + when, action: "channelTime" }]
+    rows = [{ label: "+ Add a show", action: "channelAddShow" }, { label: "Time: " + when, action: "channelTime" }]
     rows.Push({ label: "+ Add a YouTube channel", action: "channelAddYt" })
     rows.Push({ label: "+ Add a franchise (connected shows)", action: "channelAddFr" })
     m.channelFirstRow = rows.Count()
@@ -518,7 +528,7 @@ sub onChannelNameKeyboard()
     closeDialog()
     if ok then
         if name.Trim() = "" then name = "My Channel"
-        api("POST", "/channels", { name: name, schedule: { kind: "nightly", start_time_local: "20:00" } }, "onChannelCreated")
+        api("POST", "/channels", { name: name, schedule: { kind: "anytime", start_time_local: "20:00" } }, "onChannelCreated")
     end if
 end sub
 
