@@ -216,3 +216,39 @@ def test_reorder_during_running_block_before_anything_watched(tv):
     tonight = _night(c, h, 0)
     assert [_label(s) for s in tonight] == ["The Waltons S1E1", "Survivor S1E1", "The Blacklist S1E1"]
     assert tonight[0]["starts_at"].startswith("2027-01-05T01:00")
+
+
+def test_anytime_channel_ignores_the_clock(tv):
+    """An 'anytime' channel has no set time: the next program is always the next one in line, and nothing is
+    dropped because time passed."""
+    c, h = tv
+    set_now(MON_10AM_ET)
+    sids = [c.post("/v1/library", headers=h, json={"show_external": {"id": i}}).json()["show"]["id"] for i in (1, 2)]
+    ch = c.post("/v1/channels", headers=h, json={"name": "Whenever", "schedule": {"kind": "anytime"}}).json()
+    for sid in sids:
+        ch = c.post(f"/v1/channels/{ch['id']}/items", headers=h, json={"source_id": sid}).json()
+    home = c.get("/v1/home", headers=h).json()
+    assert home["now"]["item"]["show"] == "Survivor" and home["now"]["anytime"] is True
+    assert [_label(s) for s in home["up_next"][:2]] == ["The Waltons S1E1", "Survivor S1E2"]
+
+    # Two days later, nothing was watched: still Survivor S1E1 first (nothing was "missed").
+    set_now(MON_10AM_ET + timedelta(days=2, hours=5))
+    c.post(f"/v1/channels/{ch['id']}/items/order", headers=h)  # no-op request; lineup refreshes when stale
+    home = c.get("/v1/home", headers=h).json()
+    assert _label(home["now"]) == "Survivor S1E1"
+
+    # Watch it: The Waltons is next, right away.
+    now = home["now"]
+    sess = c.post("/v1/playback/sessions", headers=h, json={"item_id": now["item"]["id"], "slot_id": now["id"], "plan_type": "open_app"}).json()
+    c.post(f"/v1/playback/sessions/{sess['session_id']}/outcome", headers=h, json={"outcome": "completed"})
+    assert _label(c.get("/v1/home", headers=h).json()["now"]) == "The Waltons S1E1"
+    nxt = c.get("/v1/playback/next", params={"channel_id": ch["id"]}, headers=h).json()
+    assert _label(nxt) == "The Waltons S1E1"
+
+
+def test_switch_existing_channel_to_anytime(tv):
+    c, h, ch = _setup(tv)
+    sch = ch["schedules"][0]
+    r = c.patch(f"/v1/schedules/{sch['id']}", headers=h, json={"kind": "anytime"})
+    assert r.status_code == 200 and r.json()["kind"] == "anytime"
+    assert _label(c.get("/v1/home", headers=h).json()["now"]) == "Survivor S1E1"

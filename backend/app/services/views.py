@@ -32,7 +32,7 @@ class SlotBuilder:
         self._channels[sch.channel_id] = ch
         base = dict(id=s.id, channel_id=ch.id, channel=ch.name, schedule_id=sch.id,
                     starts_at=as_utc(s.starts_at), ends_at_estimated=as_utc(s.ends_at_estimated),
-                    state=s.state, generation=s.generation)
+                    state=s.state, generation=s.generation, anytime=sch.kind == "anytime")
         if s.item_type == "youtube_video":
             v = self.db.get(YouTubeVideo, s.item_id)
             ytc = self.db.get(YouTubeChannel, v.channel_id)
@@ -49,7 +49,7 @@ class SlotBuilder:
             item=SlotItem(type="episode", id=ep.id, show_id=show.id, show=show.title, season=ep.season_number,
                           episode=ep.episode_number, title=ep.title, runtime_minutes=ep.runtime_minutes,
                           provider=prov.slug if prov else None, provider_name=prov.name if prov else None),
-            state=s.state, generation=s.generation,
+            state=s.state, generation=s.generation, anytime=sch.kind == "anytime",
         )
 
 

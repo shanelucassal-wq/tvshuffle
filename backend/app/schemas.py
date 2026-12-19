@@ -298,7 +298,7 @@ class ChannelItemOut(BaseModel):
 
 
 class ScheduleIn(BaseModel):
-    kind: Literal["nightly", "weekly", "continuous"] = "nightly"
+    kind: Literal["nightly", "weekly", "continuous", "anytime"] = "nightly"
     start_time_local: str = Field("20:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     days_of_week: int = Field(127, ge=1, le=127, description="Bitmask: Mon=1, Tue=2, Wed=4, Thu=8, Fri=16, Sat=32, Sun=64")
     block_duration_minutes: int | None = Field(None, ge=15, le=1440)
@@ -306,7 +306,7 @@ class ScheduleIn(BaseModel):
 
 
 class ScheduleUpdate(BaseModel):
-    kind: Literal["nightly", "weekly", "continuous"] | None = None
+    kind: Literal["nightly", "weekly", "continuous", "anytime"] | None = None
     start_time_local: str | None = Field(None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     days_of_week: int | None = Field(None, ge=1, le=127)
     block_duration_minutes: int | None = Field(None, ge=15, le=1440)
@@ -389,6 +389,7 @@ class Slot(BaseModel):
     state: str
     order_confidence: Literal["confirmed", "likely", "estimated"] = "confirmed"
     generation: int
+    anytime: bool = Field(False, description="The channel has no set time: show this as 'next', not a clock time")
 
 
 class Guide(BaseModel):

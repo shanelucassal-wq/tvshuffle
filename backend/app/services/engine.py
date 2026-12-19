@@ -168,6 +168,7 @@ def regenerate_channel(db: Session, channel: Channel, now: datetime | None = Non
 
     existing = list(db.scalars(select(ScheduleItem).where(ScheduleItem.schedule_id.in_(sched_ids)))) if sched_ids else []
     # Group by block to decide what to keep.
+    by_sched = {s.id: s for s in schedules}
     blocks: dict[tuple[str, datetime], list[ScheduleItem]] = {}
     for s in existing:
         blocks.setdefault((s.schedule_id, as_utc(s.block_start)), []).append(s)
@@ -178,6 +179,8 @@ def regenerate_channel(db: Session, channel: Channel, now: datetime | None = Non
         block_start = key[1]
         block_end = max(as_utc(s.ends_at_estimated) for s in slots)
         started = block_start <= now
+        if by_sched[key[0]].kind == "anytime":
+            continue  # no clock: the lineup is rebuilt from now every time (see below)
         if started and block_end > now:
             keep_block_keys.add(key)  # the block running right now stays as planned
             if replan_running:
@@ -195,6 +198,8 @@ def regenerate_channel(db: Session, channel: Channel, now: datetime | None = Non
             if s.state in ("completed", "skipped") and key[1] <= now:
                 continue  # history of blocks that have started stays; future blocks are rebuilt (history has the record)
             if s.state == "playing" and as_utc(s.block_start) <= now:
+                if by_sched[key[0]].kind == "anytime":
+                    pending_kept.append(s)
                 continue  # never delete a slot someone is watching
             db.delete(s)
     db.flush()
@@ -213,6 +218,14 @@ def regenerate_channel(db: Session, channel: Channel, now: datetime | None = Non
     today = now.astimezone(tz).date()
     planned: list[tuple[datetime, int | None, Schedule]] = []
     for sch in schedules:
+        if sch.kind == "anytime":
+            # No set time: one lineup starting now (after anything playing), in order, rebuilt whenever it's
+            # regenerated, so nothing is ever "missed" because of the clock.
+            playing_end = max((as_utc(s.ends_at_estimated) for s in pending_kept if s.schedule_id == sch.id), default=None)
+            start = max(now, playing_end) if playing_end else now
+            if not sch.paused_from or as_utc(sch.paused_from) > now or (sch.paused_until and as_utc(sch.paused_until) <= now):
+                planned.append((start.replace(second=0, microsecond=0), 24 * 60, sch))
+            continue
         for start, limit in _block_starts(sch, tz, today - timedelta(days=1), days + 1):
             if (sch.id, start) in keep_block_keys:
                 continue
@@ -245,7 +258,8 @@ def regenerate_channel(db: Session, channel: Channel, now: datetime | None = Non
                 state="planned", generation=sch.generation,
             ))
     for start, limit, sch in planned:
-        slots = _build_block(channel, items, seqs, start, limit, sch)
+        slots = _build_block(channel, _anytime_rotation(items, existing, sch) if sch.kind == "anytime" else items,
+                             seqs, start, limit, sch)
         if not slots:
             continue
         if slots[-1][2] <= now:
@@ -260,6 +274,19 @@ def regenerate_channel(db: Session, channel: Channel, now: datetime | None = Non
                 generation=sch.generation,
             ))
     db.flush()
+
+
+def _anytime_rotation(items: list[ChannelItem], existing: list[ScheduleItem], sch: Schedule) -> list[ChannelItem]:
+    """An anytime lineup carries on the rotation: it starts with the show after the last one played."""
+    played = [s for s in existing if s.schedule_id == sch.id and s.state in ("completed", "skipped", "playing")]
+    if not played or not items:
+        return items
+    last = max(played, key=lambda s: as_utc(s.starts_at)).channel_item_id
+    ids = [i.id for i in items]
+    if last not in ids:
+        return items
+    k = ids.index(last) + 1
+    return items[k:] + items[:k]
 
 
 def _build_block(channel, items, seqs, start, limit, sch):

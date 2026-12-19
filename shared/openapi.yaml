@@ -4,7 +4,7 @@ info:
   title: TVShuffle API
   description: Shared backend for the TVShuffle Android TV, Google TV and Roku apps.
     See docs/API-CONTRACTS.md.
-  version: 0.6.0
+  version: 0.6.1
 paths:
   /v1/health:
     get:
@@ -4218,6 +4218,7 @@ components:
           - nightly
           - weekly
           - continuous
+          - anytime
           title: Kind
           default: nightly
         start_time_local:
@@ -4305,6 +4306,7 @@ components:
             - nightly
             - weekly
             - continuous
+            - anytime
           - type: 'null'
           title: Kind
         start_time_local:
@@ -4600,6 +4602,12 @@ components:
         generation:
           type: integer
           title: Generation
+        anytime:
+          type: boolean
+          title: Anytime
+          description: 'The channel has no set time: show this as ''next'', not a
+            clock time'
+          default: false
       type: object
       required:
       - id
