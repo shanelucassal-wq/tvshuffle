@@ -197,7 +197,8 @@ def resolve_episode(db: Session, profile: Profile, ep: Episode, platform: str) -
             ep_link = service_links.find(db, show.id, prov.id, ep.id)
             link = ep_link or service_links.find(db, show.id, prov.id, None)
             if link:
-                plans.append(PlaybackPlan(type="deep_link", android_package=tpl.package_name, uri=link.url,
+                plans.append(PlaybackPlan(type="deep_link", android_package=tpl.package_name,
+                                          uri=service_links.android_uri(prov.slug, link, ep_link is not None),
                                           link_level="episode" if ep_link else "series", verified=False))
             plans.append(PlaybackPlan(type="open_app", android_package=tpl.package_name, verified=tpl.status == "verified"))
     plans.append(manual)

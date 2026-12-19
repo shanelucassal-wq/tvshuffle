@@ -129,4 +129,10 @@ def test_android_gets_deep_link_only_when_a_link_is_saved(tv):
     _save(c, sid, "peacock", show_url="https://www.peacocktv.com/watch-online/tv/the-blacklist/123456",
           episode_id=item["id"], episode_url="https://www.peacocktv.com/watch/playback/vod/777")
     ep = c.get("/v1/playback/resolve", params={"item_id": item["id"], "platform": "android_tv"}, headers=h).json()["plans"][0]
-    assert ep["uri"].endswith("/777") and ep["link_level"] == "episode"
+    assert ep["link_level"] == "episode"
+    # Peacock episode pages become Peacock's own deeplink form (its TV app ignores /watch/ addresses).
+    assert ep["uri"] == "https://www.peacocktv.com/deeplink?deeplinkData=%7B%22pvid%22%3A%22777%22%2C%22type%22%3A%22PROGRAMME%22%2C%22action%22%3A%22PLAY%22%7D"
+    _save(c, sid, "peacock", show_url="https://www.peacocktv.com/watch-online/tv/the-blacklist/123456", episode_id=item["id"],
+          episode_url="https://www.peacocktv.com/watch-online/tv/the-blacklist/123456/seasons/1/episodes/pilot-episode-1/a07680f7-537d-36b5-ac74-03896c8b738a")
+    ep = c.get("/v1/playback/resolve", params={"item_id": item["id"], "platform": "android_tv"}, headers=h).json()["plans"][0]
+    assert "a07680f7-537d-36b5-ac74-03896c8b738a" in ep["uri"] and ep["uri"].startswith("https://www.peacocktv.com/deeplink?")

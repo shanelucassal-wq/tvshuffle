@@ -87,6 +87,11 @@ TVShuffle reads the service's ID from it (`app/services/service_links.py`; the I
   are unchanged.
 * **YouTube on Roku:** `mediaType=live` (as documented by Home Assistant) replaces `shortFormVideo`.
 
+* **Peacock on Android (0.6.3):** Peacock's Android app only opens `https://www.peacocktv.com/deeplink?deeplinkData=...`
+  (no custom scheme, no filter for /watch/ pages), per Channels DVR community reports. Episode links are rewritten to
+  that form with `action: PLAY` and the episode page's trailing ID as `pvid`. Some reports say the TV app blocks
+  outside links entirely; unverified. Peacock on Roku: no public contentId format found.
+
 Device results are recorded on the admin page ("Test results"). Results so far:
 
 | Service | Roku: episode link | Roku: show link | Android: link |

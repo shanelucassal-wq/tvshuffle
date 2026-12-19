@@ -93,3 +93,18 @@ def save(db: Session, show_id: str, provider: Provider, episode_id: str | None, 
     else:
         link.url, link.content_id = url.strip(), cid
     return link
+
+
+def android_uri(provider_slug: str, link: ServiceLink, episode_level: bool) -> str:
+    """The address the Android apps open for a saved link. Usually the saved web address itself.
+
+    Peacock's Android TV app only accepts https://www.peacocktv.com/deeplink?deeplinkData={...} (its manifest has no
+    filter for /watch/ pages), so an episode link from a /watch/ or /watch-online/ page (ending in the episode's ID) is rewritten to that form with action PLAY.
+    Format from community reports (Channels DVR stream links), not from Peacock: unverified until tested."""
+    if provider_slug == "peacock" and episode_level and "/watch" in urlparse(link.url).path:
+        import json
+        from urllib.parse import quote
+
+        data = json.dumps({"pvid": link.content_id, "type": "PROGRAMME", "action": "PLAY"}, separators=(",", ":"))
+        return "https://www.peacocktv.com/deeplink?deeplinkData=" + quote(data, safe="")
+    return link.url

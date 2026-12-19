@@ -4,6 +4,9 @@ All notable changes to TVShuffle are recorded here.
 
 ## [Unreleased]
 
+### 2026-12-19: Backend 0.6.3
+* Android: a Peacock **episode** link (a peacocktv.com `/watch/...` or `/watch-online/...` episode page) is now sent as Peacock's own `https://www.peacocktv.com/deeplink?deeplinkData={"pvid":<id>,"type":"PROGRAMME","action":"PLAY"}` form, which is the only https pattern Peacock's Android app accepts. Format from community reports, untested. Other services and Roku unchanged.
+
 ### 2026-12-19: Backend 0.6.2
 * Admin page `/admin/channels`: type the episode a show or franchise should play next (for example `S03E05` or `Chicago Fire S03E05`). Same effect as the existing cursor jump; tonight re-plans. No app changes.
 
