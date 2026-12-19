@@ -4,6 +4,9 @@ All notable changes to TVShuffle are recorded here.
 
 ## [Unreleased]
 
+### 2026-12-19: Backend 0.6.2
+* Admin page `/admin/channels`: type the episode a show or franchise should play next (for example `S03E05` or `Chicago Fire S03E05`). Same effect as the existing cursor jump; tonight re-plans. No app changes.
+
 ### 2026-12-19: Anytime channels (backend 0.6.1, Android 0.3.9, Roku 0.7)
 * Backend: migration 0007; schedule kind `anytime` plays the lineup from whenever you press Watch, continuing the rotation; `Slot.anytime`.
 * Android 0.3.9 and Roku 0.7: "Anytime (no set time)" choice under Time; new channels start as Anytime; slots show "Next" instead of a clock time. Untested on devices.

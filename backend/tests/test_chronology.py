@@ -152,3 +152,22 @@ def test_admin_franchise_pages(tv, db):
     assert "Big Fire" in page and "crossover: Big Fire" in page
     c.post(f"/admin/franchises/{fid}/delete")
     assert c.get(f"/v1/franchises/{fid}", headers=h).status_code == 404
+
+
+def test_admin_start_from_episode(tv, db):
+    c, h = tv
+    set_now(MON_10AM_ET)
+    shows = _add(c, h, 5, 6, 7)
+    f = _franchise(c, h, shows)
+    ch = c.post("/v1/channels", headers=h, json={"name": "City nights"}).json()
+    item = c.post(f"/v1/channels/{ch['id']}/items", headers=h,
+                  json={"source_type": "franchise", "source_id": f["id"], "chronology_mode": "franchise"}).json()["items"][0]
+    page = c.get("/admin/channels")
+    assert page.status_code == 200 and "City nights" in page.text and "City Fire S01E01" in page.text
+    url = f"/admin/channels/{ch['id']}/items/{item['id']}/start"
+    r = c.post(url, data={"episode": "city med s1e2"}, follow_redirects=False)
+    assert "next%20up" in r.headers["location"], r.headers["location"]
+    nxt = c.get(f"/v1/channels/{ch['id']}", headers=h).json()["items"][0]["next_episode"]
+    assert nxt["show"] == "City Med" and nxt["episode"] == 2
+    r = c.post(url, data={"episode": "S9E9"}, follow_redirects=False)
+    assert "err=" in r.headers["location"]

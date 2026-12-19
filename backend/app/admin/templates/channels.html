@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block body %}
+<p><a href="/admin" style="color:var(--a)">&larr; Back to admin</a></p>
+{% if msg %}<div class="msg">{{ msg }}</div>{% endif %}
+{% if err %}<div class="err">{{ err }}</div>{% endif %}
+<section>
+  <h2>Start from an episode</h2>
+  <p class="muted">Already watched some? Type the episode you want to watch next and click Start here. The channel picks up from there, and tonight's lineup updates right away.</p>
+</section>
+{% for r in rows %}
+<section>
+  <h2>{{ r.channel.name }}{% if many_profiles %} <span class="muted">({{ r.profile.name }})</span>{% endif %}</h2>
+  {% if r.entries %}
+  <table><tr><th>Show</th><th>Next up</th><th>Start from</th></tr>
+  {% for it in r.entries %}<tr>
+    <td>{{ it.title }}</td><td>{{ it.next }}</td>
+    <td><form method="post" action="/admin/channels/{{ r.channel.id }}/items/{{ it.item.id }}/start" style="display:flex;gap:8px;align-items:center">
+      <input name="episode" placeholder="{{ (it.example + ' S03E05') if it.multi else 'S03E05' }}" style="flex:1">
+      <button type="submit" style="margin:0;white-space:nowrap">Start here</button></form></td>
+  </tr>{% endfor %}
+  </table>
+  {% else %}<p class="muted">No shows in this channel yet.</p>{% endif %}
+</section>
+{% else %}<section><p class="muted">No channels yet. Make one on the TV first.</p></section>
+{% endfor %}
+{% endblock %}

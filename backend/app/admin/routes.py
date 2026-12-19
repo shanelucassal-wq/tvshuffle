@@ -555,3 +555,93 @@ def _regen_all(db: Session) -> None:
     for ch in db.scalars(select(Channel)):
         engine.regenerate_channel(db, ch)
     db.commit()
+
+
+# ---------- start a channel item from a chosen episode ----------
+def _ep_label(db: Session, ep, with_show: bool) -> str:
+    from app.models import Show
+
+    code = f"S{ep.season_number:02d}E{ep.episode_number:02d}" if ep.episode_number is not None else f"S{ep.season_number:02d} special"
+    return f"{db.get(Show, ep.show_id).title} {code}" if with_show else code
+
+
+def _item_shows(db: Session, item) -> list:
+    from app.models import Franchise, Show
+
+    if item.source_type == "franchise":
+        f = db.get(Franchise, item.source_id)
+        return [db.get(Show, m.show_id) for m in f.members] if f else []
+    s = db.get(Show, item.source_id)
+    return [s] if s else []
+
+
+@router.get("/channels", response_class=HTMLResponse)
+def channels_page(request: Request, db: Session = Depends(get_db), msg: str | None = None, err: str | None = None):
+    from app.models import Channel, Franchise
+    from app.services import engine
+
+    owner = _owner(request, db)
+    if owner is None:
+        return RedirectResponse("/admin/login", status_code=303)
+    rows = []
+    profiles = db.scalars(select(Profile).where(Profile.user_id == owner.id, Profile.deleted_at.is_(None))).all()
+    for p in profiles:
+        for ch in db.scalars(select(Channel).where(Channel.profile_id == p.id).order_by(Channel.name)):
+            items = []
+            for it in sorted(ch.items, key=lambda i: i.position):
+                if engine.is_youtube(it):
+                    continue
+                shows = _item_shows(db, it)
+                if not shows:
+                    continue
+                cur = engine.ensure_cursor(db, it, p.id)
+                if cur.finished:
+                    nxt = "All caught up"
+                elif cur.next_episode_id:
+                    nxt = _ep_label(db, db.get(Episode, cur.next_episode_id), len(shows) > 1)
+                else:
+                    nxt = "From the start"
+                title = db.get(Franchise, it.source_id).name if it.source_type == "franchise" else shows[0].title
+                items.append({"item": it, "title": title, "next": nxt, "multi": len(shows) > 1, "example": shows[0].title})
+            rows.append({"channel": ch, "profile": p, "entries": items})
+    db.commit()
+    return _render(request, "channels.html", rows=rows, many_profiles=len(profiles) > 1, msg=msg, err=err)
+
+
+@router.post("/channels/{cid}/items/{iid}/start")
+def channel_item_start(cid: str, iid: str, request: Request, episode: str = Form(""), db: Session = Depends(get_db)):
+    from urllib.parse import quote
+
+    from app.models import Channel, ChannelItem
+    from app.services import engine
+
+    def back(msg=None, err=None):
+        q = f"?msg={quote(msg)}" if msg else (f"?err={quote(err)}" if err else "")
+        return RedirectResponse("/admin/channels" + q, status_code=303)
+
+    owner = _owner(request, db)
+    if owner is None:
+        return RedirectResponse("/admin/login", status_code=303)
+    ch = db.get(Channel, cid)
+    item = db.get(ChannelItem, iid)
+    profile = db.get(Profile, ch.profile_id) if ch else None
+    if ch is None or item is None or item.channel_id != ch.id or profile is None or profile.user_id != owner.id:
+        return back(err="Channel not found")
+    if engine.is_youtube(item):
+        return back(err="YouTube channels always play their newest unwatched videos")
+    shows = _item_shows(db, item)
+    found, _ = chronology.match_lines(db, shows, episode.strip())
+    if not found:
+        return back(err=f"Couldn't find \"{episode.strip()}\". Type it like S03E05" + (", with the show name in front" if len(shows) > 1 else ""))
+    eps = engine.item_episodes(db, item, profile.id)
+    ids = [e.id for e in eps]
+    if found[0].id not in ids:
+        return back(err="That episode isn't in this channel's order (specials may be turned off)")
+    cur = engine.ensure_cursor(db, item, profile.id)
+    engine.set_cursor_index(cur, eps, ids.index(found[0].id))
+    item.progression_rule_json = {**(item.progression_rule_json or {}), "skip_watched": False}
+    db.flush()
+    db.refresh(ch)
+    engine.regenerate_channel(db, ch, replan_running=True)
+    db.commit()
+    return back(msg=f"{ch.name}: next up is {_ep_label(db, found[0], len(shows) > 1)}")

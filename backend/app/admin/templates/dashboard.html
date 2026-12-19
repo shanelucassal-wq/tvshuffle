@@ -25,6 +25,7 @@
     <td><form method="post" action="/admin/devices/{{ d.id }}/revoke"><button class="link">Remove</button></form></td></tr>
   {% endfor %}</table>
   {% else %}<p class="muted">No TVs paired yet.</p>{% endif %}
+  <p><a href="/admin/channels" style="color:var(--a)">Channels: start a show from a certain episode &rarr;</a></p>
   <p><a href="/admin/franchises" style="color:var(--a)">Franchises: connected shows, crossovers and story order &rarr;</a></p>
   {% if devices %}<p><a href="/admin/roku-links" style="color:var(--a)">Service links (open shows directly) and Roku tests &rarr;</a></p>{% endif %}
 </section>
