@@ -224,6 +224,10 @@ class MainController(
 
     fun skip(slot: Slot) = launchSafe { api.skipSlot(slot.id); refresh() }
 
+    /** Binge: this show (or franchise) back to back on Home. Stopping returns to the regular schedule. */
+    fun binge(sourceType: String, sourceId: String) = launchSafe { api.startBinge(sourceType, sourceId); select(Tab.Home) }
+    fun stopBinge() = launchSafe { api.stopBinge(); refresh() }
+
     // ---------- shows ----------
     fun openSearch() { overlay = Overlay.Search("", emptyList()) }
 

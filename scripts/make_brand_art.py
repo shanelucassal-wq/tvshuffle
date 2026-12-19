@@ -5,6 +5,7 @@ Needs Pillow and the Inter Display font (any bold sans works: change FONT_*). Wr
   roku/images/icon_fhd.png, icon_hd.png, splash_fhd.png, wordmark.png
   android-tv/app/src/main/res/drawable-xhdpi/banner_art.png, app_icon.png, wordmark.png, mark.png
   backend/app/admin/static/logo.png
+  backend/app/webapp/static/icon-192.png, icon-512.png, apple-touch-icon.png, wordmark.png (phone app)
 """
 
 from pathlib import Path
@@ -173,6 +174,12 @@ def main() -> None:
     static = ROOT / "backend" / "app" / "admin" / "static"
     static.mkdir(parents=True, exist_ok=True)
     logo.save(static / "logo.png")
+    web = ROOT / "backend" / "app" / "webapp" / "static"
+    web.mkdir(parents=True, exist_ok=True)
+    square_icon(192).save(web / "icon-192.png")
+    square_icon(512).save(web / "icon-512.png")
+    square_icon(180).save(web / "apple-touch-icon.png")
+    wordmark(56).save(web / "wordmark.png")
     print("Brand art written")
 
 

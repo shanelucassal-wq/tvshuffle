@@ -32,7 +32,8 @@ class SlotBuilder:
         self._channels[sch.channel_id] = ch
         base = dict(id=s.id, channel_id=ch.id, channel=ch.name, schedule_id=sch.id,
                     starts_at=as_utc(s.starts_at), ends_at_estimated=as_utc(s.ends_at_estimated),
-                    state=s.state, generation=s.generation, anytime=sch.kind == "anytime")
+                    state=s.state, generation=s.generation, anytime=sch.kind == "anytime",
+                    binge=bool((ch.rotation_params_json or {}).get("binge")))
         if s.item_type == "youtube_video":
             v = self.db.get(YouTubeVideo, s.item_id)
             ytc = self.db.get(YouTubeChannel, v.channel_id)
@@ -52,6 +53,7 @@ class SlotBuilder:
                           thumbnail_url=ep.image_url or show.backdrop_url or None, poster_url=show.poster_url,
                           backdrop_url=show.backdrop_url or None),
             state=s.state, generation=s.generation, anytime=sch.kind == "anytime",
+            binge=bool((ch.rotation_params_json or {}).get("binge")),
         )
 
 

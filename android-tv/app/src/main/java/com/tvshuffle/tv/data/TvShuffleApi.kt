@@ -61,6 +61,8 @@ class TvShuffleApi(
     suspend fun skipSlot(slotId: String): Guide = post("/slots/$slotId/skip", emptyMap<String, String>())
     suspend fun resolve(itemId: String, platform: String): PlaybackResolve =
         get("/playback/resolve?item_id=$itemId&platform=$platform")
+    suspend fun startBinge(sourceType: String, sourceId: String): BingeOut = post("/binge", BingeIn(sourceType, sourceId))
+    suspend fun stopBinge() { sendNoContent("DELETE", "/binge") }
     suspend fun nextSlot(channelId: String): Slot? = get("/playback/next?channel_id=$channelId")
     suspend fun startSession(body: SessionStart): SessionOut = post("/playback/sessions", body)
     suspend fun outcome(sessionId: String, outcome: String, reportedBy: String = "user") {

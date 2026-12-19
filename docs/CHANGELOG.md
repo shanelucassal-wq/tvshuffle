@@ -4,6 +4,13 @@ All notable changes to TVShuffle are recorded here.
 
 ## [Unreleased]
 
+### 2026-12-19: Binge mode and phone app (backend 0.8.0, Android 0.4.1, Roku 0.9)
+* Binge: `GET/POST/DELETE /v1/binge`. A binge is a hidden one-item "anytime" channel for a show or franchise, starting at the furthest regular cursor. Every episode watched during it moves the regular channels on (history already does this), so stopping returns to the regular schedule on the next unwatched episode. One binge at a time; hidden from `/channels` and Home's channel list; Home puts binge programs first with `Slot.binge = true`. Additive: no existing endpoint changed shape.
+* Phone app at `/app` (web page, add to home screen; no app store): sign in with the admin email and password (60-day cookie). Shows, channels (add/remove/reorder/time/rename/delete, start from an episode), franchises, schedule, binge, mark watched, skip, and "Play on Roku" through Autopilot. API calls use the owner cookie plus an `X-TVS-Web: 1` header (no CORS, so other sites can't send it); they appear as one "Phone app" device.
+* `RemoteLaunchIn.device_id` (optional): lets the phone app open a program on one of the owner's Rokus. Ignored for TV callers.
+* Android 0.4.1: "Binge" on each My Shows row and each show/franchise in a channel; "Stop binge" on the Now banner during a binge. Nothing removed.
+* Roku 0.9: "Binge this show" in the show menu, "Binge this" in the channel item menu, "Stop binge" when a binge program is selected. Nothing removed.
+
 ### 2026-12-19: New look (backend 0.7.0, Android 0.4.0, Roku 0.8)
 * Brand art drawn by `scripts/make_brand_art.py` (logo, Roku icons and splash, Android TV banner and icon, admin logo). Cinema palette: near-black, red, gold. Colours stay in branding.json / branding.xml / Branding.brs.
 * Backend: migration 0008 (`shows.backdrop_url`, `episodes.image_url`) from TVmaze; one-time background backfill for existing shows; artwork fields on slots (`thumbnail_url`, `poster_url`, `backdrop_url`), channel items (`image_url`), episodes (`image_url`) and shows (`backdrop_url`). Additive only.

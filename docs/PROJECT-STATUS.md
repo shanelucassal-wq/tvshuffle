@@ -8,6 +8,10 @@
 * YouTube sign-in and subscriptions; YouTube in the official YouTube app; TVShuffle Auto end detection + 10 s Up next card.
 * Roku Autopilot opens the service's app (home page only, before service links).
 
+## Binge mode and phone app (backend 0.8.0, Android 0.4.1, Roku 0.9; built 2026-12-19; automated tests passing; NOT tested on devices)
+* Binge a show or franchise from Android TV, Roku or the phone; stopping returns to the regular schedule at the next unwatched episode.
+* Phone app at http://<PC address>:8000/app. Checked in a phone-sized browser here (sign-in, tabs, new channel, time picker); not yet on the owner's phone.
+
 ## Phase 4: Franchise chronology (built 2026-12-19; automated tests passing; NOT tested on devices)
 * Data (migration 0006): franchises, memberships, crossover events + parts (required flag), story orderings + entries (confidence, source), owner corrections. No franchise is hard-coded and no franchise data is shipped.
 * Engine (`app/services/chronology.py`): air order merged by TVmaze airstamp (confirmed) or date (estimated); crossover parts kept together in part order; optional story ordering; corrections applied last; validation (split or out-of-order crossover parts, missing air dates); same-night suggestions.

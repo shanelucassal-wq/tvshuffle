@@ -259,6 +259,7 @@ end function
 function slotRow(s as Object) as Object
     when = fmtTime(s.starts_at)
     if s.anytime = true then when = "Next"
+    if s.binge = true then when = "Binge"
     label = when + "  ·  " + epLabel(s.item)
     if s.item.provider_name <> invalid then label = label + "  ·  " + s.item.provider_name
     return { label: label, action: "slot", slot: s }
@@ -325,7 +326,11 @@ sub onListSelected()
     a = row.action
     if a = "slot" then
         m.sel = row.slot
-        showDialog(epLabel(row.slot.item), [fmtTime(row.slot.starts_at) + " on " + row.slot.channel], ["Watch now", "Skip this episode", "Cancel"], "onSlotAction")
+        if row.slot.binge = true then
+            showDialog(epLabel(row.slot.item), ["Binge: episodes back to back. Stop to go back to your regular channels; they pick up after the last one you watched."], ["Watch now", "Skip this episode", "Stop binge", "Cancel"], "onSlotAction")
+        else
+            showDialog(epLabel(row.slot.item), [fmtTime(row.slot.starts_at) + " on " + row.slot.channel], ["Watch now", "Skip this episode", "Cancel"], "onSlotAction")
+        end if
     else if a = "addShow" then
         openKeyboard("Search for a show", "", "onSearchKeyboard")
     else if a = "result" then
@@ -333,7 +338,7 @@ sub onListSelected()
         api("POST", "/library", { show_external: { source: "tvmaze", id: row.result.external_id } }, "onShowAdded")
     else if a = "show" then
         m.sel = row.entry
-        showDialog(row.entry.show.title, ["Next: " + briefLabel(row.entry.next_episode)], ["Change streaming service", "Remove from My Shows", "Cancel"], "onShowAction")
+        showDialog(row.entry.show.title, ["Next: " + briefLabel(row.entry.next_episode)], ["Change streaming service", "Remove from My Shows", "Binge this show", "Cancel"], "onShowAction")
     else if a = "provider" then
         api("PATCH", "/library/" + m.sel.id, { preferred_provider: row.slug }, "onProviderSet")
     else if a = "newChannel" then
@@ -359,7 +364,11 @@ sub onListSelected()
         if m.channel.schedules.Count() > 0 then api("PATCH", "/schedules/" + m.channel.schedules[0].id, { kind: "anytime" }, "onTimeSet")
     else if a = "channelItem" then
         m.selIndex = row.index
-        showDialog(row.title, ["Change where this show plays in the lineup. Tonight updates right away."], ["Move up", "Move down", "Move to top", "Move to bottom", "Remove from channel", "Cancel"], "onChannelItemAction")
+        buttons = ["Move up", "Move down", "Move to top", "Move to bottom", "Remove from channel"]
+        st = m.channel.items[row.index].source_type
+        if st = "show" or st = "franchise" then buttons.Push("Binge this")
+        buttons.Push("Cancel")
+        showDialog(row.title, ["Change where this show plays in the lineup. Tonight updates right away."], buttons, "onChannelItemAction")
     else if a = "channelAddFr" then
         m.backStack.Push("channels")
         api("GET", "/franchises", invalid, "onPickFrForChannel")
@@ -402,7 +411,19 @@ sub onSlotAction()
         api("GET", "/playback/resolve?item_id=" + m.sel.item.id + "&platform=roku", invalid, "onResolved")
     else if i = 1 then
         api("POST", "/slots/" + m.sel.id + "/skip", {}, "onSkipped")
+    else if i = 2 and m.sel.binge = true then
+        api("DELETE", "/binge", invalid, "onSkipped")
     end if
+end sub
+
+' Binge: one show (or franchise) back to back on Home; regular channels pick up where it stops.
+sub startBinge(sourceType as String, sourceId as String)
+    api("POST", "/binge", { source_type: sourceType, source_id: sourceId }, "onBingeStarted")
+end sub
+
+sub onBingeStarted(event as Object)
+    if failed(event.getData()) then return
+    openTab("home")
 end sub
 
 sub onResolved(event as Object)
@@ -507,6 +528,8 @@ sub onShowAction()
         api("GET", "/providers?platform=roku", invalid, "onProviders")
     else if i = 1 then
         api("DELETE", "/library/" + m.sel.id, invalid, "onSkipped")
+    else if i = 2 then
+        startBinge("show", m.sel.show.id)
     end if
 end sub
 
@@ -629,6 +652,11 @@ sub onChannelItemAction()
     last = ids.Count() - 1
     if i = 4 then
         api("DELETE", "/channels/" + m.channel.id + "/items/" + ids[k], invalid, "onChannelChanged")
+        return
+    end if
+    st = m.channel.items[k].source_type
+    if i = 5 and (st = "show" or st = "franchise") then
+        startBinge(st, m.channel.items[k].source_id)
         return
     end if
     target = k

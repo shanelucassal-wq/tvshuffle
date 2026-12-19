@@ -134,7 +134,8 @@ fun MainScreen(c: MainController, profileName: String, onSwitchProfile: () -> Un
 }
 
 private fun slotWhen(c: MainController, slot: Slot): String =
-    (if (slot.anytime) "Next" else formatTime(slot.startsAt, c.timezone)) + " · ${slot.channel}"
+    if (slot.binge) "Binge · ${slot.item.show}"
+    else (if (slot.anytime) "Next" else formatTime(slot.startsAt, c.timezone)) + " · ${slot.channel}"
 
 /** Small card: picture on top, details and two buttons below. */
 @Composable
@@ -177,6 +178,7 @@ private fun HeroCard(c: MainController, slot: Slot) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 TvButton("▶  Watch", { c.watch(context, slot) }, primary = true, width = ButtonWidth.Medium)
                 TvButton("Skip", { c.skip(slot) }, width = ButtonWidth.Medium)
+                if (slot.binge) TvButton("Stop binge", { c.stopBinge() }, width = ButtonWidth.Medium)
             }
         }
     }
@@ -253,6 +255,8 @@ private fun ShowRow(c: MainController, e: LibraryEntry) {
                     " · ${e.watchedCount}/${e.show.episodeCount} watched"
             )
         }
+        TvButton("Binge", { c.binge("show", e.show.id) }, width = ButtonWidth.Small)
+        Spacer(Modifier.width(10.dp))
         TvButton(e.preferredProvider?.let { providerLabel(it) } ?: "Choose service", { c.pickProvider(e) }, width = ButtonWidth.Medium)
         Spacer(Modifier.width(10.dp))
         TvButton("Remove", { c.removeShow(e) }, width = ButtonWidth.Small)
@@ -296,11 +300,15 @@ private fun ChannelBlock(c: MainController, ch: Channel) {
                 Spacer(Modifier.width(14.dp))
                 Art(item.imageUrl, Modifier.size(40.dp, 58.dp), corner = 6.dp)
                 Spacer(Modifier.width(12.dp))
-                Text("${i + 1}. ${item.title}", color = MaterialTheme.colorScheme.onSurface, maxLines = 1, modifier = Modifier.width(280.dp))
+                Text("${i + 1}. ${item.title}", color = MaterialTheme.colorScheme.onSurface, maxLines = 1, modifier = Modifier.width(240.dp))
                 val next = if (item.sourceType == "youtube_channel") {
                     item.nextVideoTitle?.let { "Next: $it" } ?: "No new videos"
                 } else if (item.finished) "Finished" else item.nextEpisode?.let { "Next: ${it.label()}" } ?: ""
                 Muted(next, Modifier.weight(1f).padding(end = 10.dp))
+                if (item.sourceType == "show" || item.sourceType == "franchise") {
+                    TvButton("Binge", { c.binge(item.sourceType, item.sourceId) }, width = ButtonWidth.Small)
+                    Spacer(Modifier.width(8.dp))
+                }
                 TvButton("Remove", { c.removeFromChannel(ch, item.id) }, width = ButtonWidth.Small)
             }
           }

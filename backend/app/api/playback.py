@@ -117,12 +117,20 @@ def home(profile: Profile = Depends(get_profile), db: Session = Depends(get_db))
     now = utcnow()
     slots = slots_for_profile(db, profile.id, now, now + timedelta(days=8), states=("planned", "playing"))
     build = SlotBuilder(db, profile.id)
-    current = next((s for s in slots if as_utc(s.starts_at) <= now < as_utc(s.ends_at_estimated)), None)
+    from app.api.binge import binge_channels
+
+    binge_sched = {sc.id for ch in binge_channels(db, profile.id) for sc in ch.schedules}
+    if binge_sched:
+        # While bingeing, the binge comes first: its next episode is "Now" and the rest of it is "Up next".
+        slots = [s for s in slots if s.schedule_id in binge_sched] + [s for s in slots if s.schedule_id not in binge_sched]
+    current = slots[0] if binge_sched and slots else \
+        next((s for s in slots if as_utc(s.starts_at) <= now < as_utc(s.ends_at_estimated)), None)
     if current is None:
         # Nothing on air this minute: the next thing scheduled, or a leftover from tonight's running block.
         current = slots[0] if slots else None
     rest = [s for s in slots if s is not current][:5]
-    channels = list(db.scalars(select(Channel).where(Channel.profile_id == profile.id).order_by(Channel.created_at)))
+    channels = [c for c in db.scalars(select(Channel).where(Channel.profile_id == profile.id).order_by(Channel.created_at))
+                if not (c.rotation_params_json or {}).get("binge")]
     return Home(
         now=build(current) if current else None,
         up_next=[build(s) for s in rest],
@@ -225,6 +233,11 @@ def remote_launch(body: RemoteLaunchIn, profile: Profile = Depends(get_profile),
                   db: Session = Depends(get_db)) -> RemoteLaunchOut:
     """Roku Autopilot: the PC opens this program's app on the calling Roku and watches for the end."""
     slot = own_slot(db, profile, body.slot_id)
+    if body.device_id and device.platform == "web":
+        target = db.get(Device, body.device_id)
+        if target is None or target.user_id != device.user_id or target.revoked_at is not None or target.platform != "roku":
+            raise ApiError(404, "not_found", "Roku not found")
+        device = target
     return RemoteLaunchOut(**roku_autopilot.start(db, device, profile, slot))
 
 

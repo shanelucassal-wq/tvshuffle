@@ -395,6 +395,7 @@ class Slot(BaseModel):
     order_confidence: Literal["confirmed", "likely", "estimated"] = "confirmed"
     generation: int
     anytime: bool = Field(False, description="The channel has no set time: show this as 'next', not a clock time")
+    binge: bool = Field(False, description="Part of a binge (Binge mode): show a 'Stop binge' choice")
 
 
 class Guide(BaseModel):
@@ -463,6 +464,8 @@ class DeviceNetwork(BaseModel):
 
 class RemoteLaunchIn(BaseModel):
     slot_id: str
+    device_id: str | None = Field(None, description="Phone app only: which of the owner's Rokus to open it on "
+                                  "(a Roku calling this always means itself)")
 
 
 class RemoteLaunchOut(BaseModel):

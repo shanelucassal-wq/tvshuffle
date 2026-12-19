@@ -34,7 +34,10 @@ def _render(request: Request, name: str, **ctx) -> HTMLResponse:
 
 
 def _owner(request: Request, db: Session) -> User | None:
-    uid = read_session(request.cookies.get(ADMIN_COOKIE), get_settings().secret_key)
+    from app.deps import APP_COOKIE  # the phone app's sign-in also opens these pages
+
+    key = get_settings().secret_key
+    uid = read_session(request.cookies.get(ADMIN_COOKIE), key) or read_session(request.cookies.get(APP_COOKIE), key)
     user = db.get(User, uid) if uid else None
     return user if user and user.is_owner else None
 

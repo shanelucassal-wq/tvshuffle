@@ -2789,6 +2789,118 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /v1/binge:
+    get:
+      tags:
+      - binge
+      summary: Current
+      operationId: current_v1_binge_get
+      parameters:
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BingeOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - binge
+      summary: Start
+      operationId: start_v1_binge_post
+      parameters:
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BingeIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BingeOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - binge
+      summary: Stop
+      operationId: stop_v1_binge_delete
+      parameters:
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BingeOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
 components:
   schemas:
     AccountOut:
@@ -2804,6 +2916,45 @@ components:
       - id
       - display_name
       title: AccountOut
+    BingeIn:
+      properties:
+        source_type:
+          type: string
+          pattern: ^(show|franchise)$
+          title: Source Type
+          default: show
+        source_id:
+          type: string
+          title: Source Id
+        chronology_mode:
+          anyOf:
+          - type: string
+            pattern: ^(broadcast|story|franchise)$
+          - type: 'null'
+          title: Chronology Mode
+          description: 'Default: the order the show/franchise uses in your channels'
+      type: object
+      required:
+      - source_id
+      title: BingeIn
+    BingeOut:
+      properties:
+        active:
+          type: boolean
+          title: Active
+        title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Title
+        channel:
+          anyOf:
+          - $ref: '#/components/schemas/ChannelOut'
+          - type: 'null'
+      type: object
+      required:
+      - active
+      title: BingeOut
     Branding:
       properties:
         name:
@@ -4197,6 +4348,13 @@ components:
         slot_id:
           type: string
           title: Slot Id
+        device_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Device Id
+          description: 'Phone app only: which of the owner''s Rokus to open it on
+            (a Roku calling this always means itself)'
       type: object
       required:
       - slot_id
@@ -4632,6 +4790,11 @@ components:
           title: Anytime
           description: 'The channel has no set time: show this as ''next'', not a
             clock time'
+          default: false
+        binge:
+          type: boolean
+          title: Binge
+          description: 'Part of a binge (Binge mode): show a ''Stop binge'' choice'
           default: false
       type: object
       required:

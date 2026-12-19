@@ -13,10 +13,34 @@ from app.models import Device, Profile, User
 from app.security import as_utc, read_session, token_hash
 
 ADMIN_COOKIE = "tvs_admin"
+APP_COOKIE = "tvs_app"  # the phone app's longer sign-in (same owner account)
+WEB_DEVICE_NAME = "Phone app"
 
 
-def get_device(authorization: str | None = Header(None), db: Session = Depends(get_db)) -> Device:
+def _web_device(request: Request, db: Session) -> Device | None:
+    """The phone/web app signs in as the owner (cookie) instead of pairing. The X-TVS-Web header must be present:
+    other websites can't add it without a CORS preflight this server never allows, so the cookie can't be abused."""
+    if request.headers.get("x-tvs-web") != "1":
+        return None
+    key = get_settings().secret_key
+    uid = read_session(request.cookies.get(APP_COOKIE), key) or read_session(request.cookies.get(ADMIN_COOKIE), key)
+    user = db.get(User, uid) if uid else None
+    if user is None or not user.is_owner:
+        return None
+    device = db.scalar(select(Device).where(Device.user_id == user.id, Device.platform == "web",
+                                            Device.name == WEB_DEVICE_NAME, Device.revoked_at.is_(None)))
+    if device is None:
+        device = Device(user_id=user.id, platform="web", name=WEB_DEVICE_NAME)
+        db.add(device)
+        db.commit()
+    return device
+
+
+def get_device(request: Request, authorization: str | None = Header(None), db: Session = Depends(get_db)) -> Device:
     if not authorization or not authorization.lower().startswith("bearer "):
+        web = _web_device(request, db)
+        if web is not None:
+            return web
         raise ApiError(401, "unauthorized", "Missing device token")
     token = authorization.split(" ", 1)[1].strip()
     device = db.scalar(select(Device).where(Device.token_hash == token_hash(token)))

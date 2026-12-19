@@ -3,17 +3,20 @@
 import asyncio
 import logging
 from contextlib import asynccontextmanager, suppress
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import inspect
 
 from app import __version__, errors
 from app.admin.routes import router as admin_router
-from app.api import channels, devices, history, library, playback, profiles, providers, system, youtube, franchises
+from app.api import binge, channels, devices, franchises, history, library, playback, profiles, providers, system, youtube
 from app.config import get_settings
 from app.db import SessionLocal, engine
 from app.services.seed import seed_providers
+from app.webapp.routes import router as webapp_router
 
 log = logging.getLogger("tvshuffle")
 
@@ -105,13 +108,13 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     errors.install(app)
-    for module in (system, devices, profiles, providers, library, history, channels, playback, youtube, franchises):
+    for module in (system, devices, profiles, providers, library, history, channels, playback, youtube, franchises, binge):
         app.include_router(module.router, prefix="/v1")
     app.include_router(admin_router)
-    from fastapi.staticfiles import StaticFiles
-    from pathlib import Path as _P
-
-    app.mount("/admin/static", StaticFiles(directory=str(_P(__file__).parent / "admin" / "static")), name="admin-static")
+    app.include_router(webapp_router)
+    here = Path(__file__).parent
+    app.mount("/admin/static", StaticFiles(directory=str(here / "admin" / "static")), name="admin-static")
+    app.mount("/app/static", StaticFiles(directory=str(here / "webapp" / "static")), name="app-static")
 
     @app.get("/", include_in_schema=False)
     def root():

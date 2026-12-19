@@ -230,7 +230,15 @@ data class Slot(
     val state: String,
     /** The channel has no set time: show "Next" instead of a clock time. */
     val anytime: Boolean = false,
+    /** Part of a binge (one show back to back); the TV shows a "Stop binge" button. */
+    val binge: Boolean = false,
 )
+
+@Serializable
+data class BingeIn(@SerialName("source_type") val sourceType: String, @SerialName("source_id") val sourceId: String)
+
+@Serializable
+data class BingeOut(val active: Boolean, val title: String? = null)
 
 @Serializable
 data class Guide(val slots: List<Slot>)

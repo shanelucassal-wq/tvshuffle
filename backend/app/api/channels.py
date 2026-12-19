@@ -57,7 +57,9 @@ def _commit_regen(db: Session, ch: Channel, replan_running: bool = False) -> Non
 
 @router.get("/channels", response_model=list[ChannelOut])
 def list_channels(profile: Profile = Depends(get_profile), db: Session = Depends(get_db)) -> list[ChannelOut]:
-    chans = list(db.scalars(select(Channel).where(Channel.profile_id == profile.id).order_by(Channel.created_at)))
+    # Binge channels are managed on /binge and stay out of My Channels.
+    chans = [c for c in db.scalars(select(Channel).where(Channel.profile_id == profile.id).order_by(Channel.created_at))
+             if not (c.rotation_params_json or {}).get("binge")]
     for ch in chans:
         engine.ensure_fresh(db, ch)
     db.commit()
