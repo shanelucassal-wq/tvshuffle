@@ -15,6 +15,16 @@ sub initMain()
     m.list.color = m.brand.text
     m.list.focusedColor = m.brand.background
     m.list.observeField("itemSelected", "onListSelected")
+    m.list.observeField("itemFocused", "onListFocused")
+    m.list.focusBitmapBlendColor = m.brand.primary
+    m.list.focusedColor = m.brand.text
+    m.nav.focusBitmapBlendColor = m.brand.primary
+    m.nav.focusedColor = m.brand.text
+    m.art = m.top.findNode("art")
+    m.artFrame = m.top.findNode("artFrame")
+    m.artCaption = m.top.findNode("artCaption")
+    m.artCaption.color = m.brand.muted
+    m.backdrop = m.top.findNode("backdrop")
     m.rows = []
     m.backStack = []
     m.tab = "home"
@@ -28,6 +38,7 @@ sub hideMain()
     m.header.visible = false
     m.subheader.visible = false
     m.list.visible = false
+    showArt(invalid, "")
 end sub
 
 sub startMain()
@@ -66,6 +77,7 @@ sub setRows(rows as Object)
         content.CreateChild("ContentNode").title = r.label
     end for
     m.list.content = content
+    if rows.Count() > 0 then onListFocusedIndex(0) else showArt(invalid, "")
     if rows.Count() > 0 then
         focusAt = 0
         if m.focusAfter <> invalid then
@@ -77,6 +89,55 @@ sub setRows(rows as Object)
     else
         m.nav.setFocus(true)
     end if
+end sub
+
+' ---------- pictures ----------
+' Picture and caption for a row: episode still / show art for schedule rows, poster for shows, thumbnails for videos.
+function rowArt(r as Object) as Object
+    if r = invalid then return { url: invalid, caption: "" }
+    if r.image <> invalid then return { url: r.image, caption: "" }
+    if r.slot <> invalid then
+        it = r.slot.item
+        url = it.thumbnail_url
+        if url = invalid then url = it.backdrop_url
+        if url = invalid then url = it.poster_url
+        cap = ""
+        if it.title <> invalid then cap = it.title
+        return { url: url, caption: cap, backdrop: it.backdrop_url }
+    end if
+    if r.entry <> invalid then
+        url = r.entry.show.backdrop_url
+        if url = invalid and r.entry.next_episode <> invalid then url = r.entry.next_episode.image_url
+        if url = invalid then url = r.entry.show.poster_url
+        cap = ""
+        if r.entry.next_episode <> invalid and r.entry.next_episode.title <> invalid then cap = "Next: " + r.entry.next_episode.title
+        return { url: url, caption: cap, backdrop: r.entry.show.backdrop_url }
+    end if
+    if r.video <> invalid then return { url: r.video.thumbnail_url, caption: "" }
+    if r.follow <> invalid then return { url: r.follow.channel.thumbnail_url, caption: "" }
+    return { url: invalid, caption: "" }
+end function
+
+sub showArt(url as Dynamic, caption as String, backdrop = invalid as Dynamic)
+    has = url <> invalid and url <> ""
+    m.art.visible = has
+    m.artFrame.visible = has
+    if has then m.art.uri = url
+    m.artCaption.text = caption
+    m.artCaption.visible = has and caption <> ""
+    bd = backdrop
+    if bd = invalid then bd = url
+    if bd <> invalid and bd <> "" then m.backdrop.uri = bd else m.backdrop.uri = ""
+end sub
+
+sub onListFocused()
+    onListFocusedIndex(m.list.itemFocused)
+end sub
+
+sub onListFocusedIndex(i as Integer)
+    if i < 0 or i >= m.rows.Count() then return
+    a = rowArt(m.rows[i])
+    showArt(a.url, a.caption, a.backdrop)
 end sub
 
 sub setHeader(title as String, sub_ as String)
@@ -515,7 +576,7 @@ sub showChannel(c as Object)
             if it.next_video_title <> invalid then nxt = it.next_video_title
         end if
         n = rows.Count() - m.channelFirstRow + 1
-        rows.Push({ label: n.ToStr() + ". " + it.title + "  (next " + nxt + ")", action: "channelItem", index: n - 1, title: it.title })
+        rows.Push({ label: n.ToStr() + ". " + it.title + "  (next " + nxt + ")", action: "channelItem", index: n - 1, title: it.title, image: it.image_url })
     end for
     rows.Push({ label: "Delete this channel", action: "deleteChannel" })
     setRows(rows)

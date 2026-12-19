@@ -4,8 +4,11 @@
     <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
     <script type="text/brightscript" uri="pkg:/components/MainArea.brs" />
     <children>
-        <Rectangle id="bg" width="1920" height="1080" color="0x0E0B1FFF" />
-        <Label id="brandName" translation="[96,64]" font="font:LargeBoldSystemFont" />
+        <Rectangle id="bg" width="1920" height="1080" color="0x0A0A0DFF" />
+        <!-- Faint full-screen picture of whatever is focused, for a cinema feel -->
+        <Poster id="backdrop" width="1920" height="1080" loadDisplayMode="scaleToFill" opacity="0.16" />
+        <Poster id="logo" uri="pkg:/images/wordmark.png" translation="[96,58]" width="458" height="56" />
+        <Label id="brandName" translation="[96,64]" font="font:LargeBoldSystemFont" visible="false" />
         <Label id="brandTagline" translation="[96,124]" font="font:SmallSystemFont" />
         <Label id="title" translation="[96,240]" width="1700" font="font:MediumBoldSystemFont" />
         <Label id="body" translation="[96,300]" width="1600" wrap="true" font="font:SmallSystemFont" />
@@ -15,7 +18,11 @@
         <LabelList id="nav" translation="[96,240]" itemSize="[360,64]" numRows="6" visible="false" />
         <Label id="header" translation="[520,180]" width="1300" font="font:MediumBoldSystemFont" visible="false" />
         <Label id="subheader" translation="[520,232]" width="1300" font="font:SmallSystemFont" visible="false" />
-        <LabelList id="list" translation="[520,290]" itemSize="[1300,60]" numRows="11" visible="false" />
+        <LabelList id="list" translation="[520,290]" itemSize="[800,60]" numRows="11" visible="false" />
+        <!-- Picture for the focused row: episode still, show art or video thumbnail -->
+        <Rectangle id="artFrame" translation="[1356,286]" width="472" height="269" color="0xF2B544FF" visible="false" />
+        <Poster id="art" translation="[1360,290]" width="464" height="261" loadDisplayMode="scaleToZoom" visible="false" />
+        <Label id="artCaption" translation="[1360,572]" width="464" wrap="true" maxLines="3" font="font:SmallSystemFont" visible="false" />
         <Label id="error" translation="[96,980]" width="1700" font="font:SmallSystemFont" color="0xFF6B6BFF" />
         <Timer id="pollTimer" repeat="true" duration="3" />
     </children>

@@ -11,7 +11,7 @@ router = APIRouter(tags=["system"])
 DEFAULT_BRANDING = {
     "name": "TVShuffle",
     "tagline": "Your TV. Your Shows. Your Schedule.",
-    "colors": {"primary": "#6C4CF1", "accent": "#FFB547", "background": "#0E0B1F", "surface": "#1B1735", "text": "#F5F3FF"},
+    "colors": {"primary": "#D7263D", "accent": "#F2B544", "background": "#0A0A0D", "surface": "#18161D", "text": "#F6F3EC"},
     "logo_url": None,
 }
 

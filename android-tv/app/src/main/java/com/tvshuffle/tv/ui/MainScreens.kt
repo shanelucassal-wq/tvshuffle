@@ -105,16 +105,18 @@ fun MainScreen(c: MainController, profileName: String, onSwitchProfile: () -> Un
     val first = remember { FocusRequester() }
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(androidx.compose.ui.res.stringResource(com.tvshuffle.tv.R.string.brand_name),
-                style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
-            Spacer(Modifier.width(32.dp))
+            androidx.compose.foundation.Image(
+                androidx.compose.ui.res.painterResource(com.tvshuffle.tv.R.drawable.mark),
+                contentDescription = androidx.compose.ui.res.stringResource(com.tvshuffle.tv.R.string.brand_name),
+                modifier = Modifier.height(34.dp),
+            )
+            Spacer(Modifier.width(18.dp))
             Tab.entries.forEachIndexed { i, t ->
                 val mod = if (i == 0) Modifier.focusRequester(first) else Modifier
-                val label = if (c.tab == t) "● ${t.label}" else t.label
-                OutlinedButton(onClick = { c.select(t) }, modifier = mod.padding(end = 8.dp)) { Text(label) }
+                TvButton(t.label, { c.select(t) }, mod.padding(end = 6.dp), primary = c.tab == t, width = 122.dp)
             }
-            Spacer(Modifier.width(24.dp))
-            Button(onClick = onSwitchProfile) { Text(profileName) }
+            Spacer(Modifier.weight(1f))
+            TvButton(profileName, onSwitchProfile, width = 120.dp)
         }
         c.message?.let { Muted(it, Modifier.padding(top = 8.dp)) }
         Box(Modifier.fillMaxSize()) {
@@ -131,22 +133,51 @@ fun MainScreen(c: MainController, profileName: String, onSwitchProfile: () -> Un
     c.overlay?.let { OverlayDialog(c, it) }
 }
 
+private fun slotWhen(c: MainController, slot: Slot): String =
+    (if (slot.anytime) "Next" else formatTime(slot.startsAt, c.timezone)) + " · ${slot.channel}"
+
+/** Small card: picture on top, details and two buttons below. */
 @Composable
-private fun SlotCard(c: MainController, slot: Slot, big: Boolean = false) {
+private fun SlotCard(c: MainController, slot: Slot) {
     val context = LocalContext.current
-    Column(
-        Modifier.widthIn(max = if (big) 900.dp else 380.dp)
-            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp)).padding(18.dp)
-    ) {
-        Muted((if (slot.anytime) "Next" else formatTime(slot.startsAt, c.timezone)) + " · ${slot.channel}")
-        Text(slot.item.label(), style = if (big) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-        slot.item.title?.let { Text(it, color = MaterialTheme.colorScheme.onSurface) }
-        Muted(slot.item.providerName?.let { "On $it" } ?: "No service chosen")
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(onClick = { c.watch(context, slot) }) { Text("Watch") }
-            OutlinedButton(onClick = { c.skip(slot) }) { Text("Skip") }
+    Column(Modifier.width(380.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))) {
+        Art(slot.item.wideArt, Modifier.fillMaxWidth().height(214.dp), corner = 14.dp)
+        Column(Modifier.padding(16.dp)) {
+            Text(slotWhen(c, slot).uppercase(), color = MaterialTheme.colorScheme.secondary,
+                style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            Text(slot.item.label(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(slot.item.title ?: " ", color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+            Muted(slot.item.providerName?.let { "On $it" } ?: "No service chosen")
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TvButton("Watch", { c.watch(context, slot) }, primary = true, width = ButtonWidth.Small)
+                TvButton("Skip", { c.skip(slot) }, width = ButtonWidth.Small)
+            }
+        }
+    }
+}
+
+/** The big "Now" banner: the show's art across the screen, details on a dark fade at the left. */
+@Composable
+private fun HeroCard(c: MainController, slot: Slot) {
+    val context = LocalContext.current
+    val bg = MaterialTheme.colorScheme.background
+    Box(Modifier.fillMaxWidth().height(340.dp)) {
+        Art(slot.item.backdropUrl ?: slot.item.wideArt, Modifier.fillMaxSize(), corner = 18.dp)
+        Box(Modifier.fillMaxSize().background(scrimLeft(bg), RoundedCornerShape(18.dp)))
+        Column(Modifier.padding(32.dp).width(620.dp).align(Alignment.CenterStart)) {
+            Text("NOW · " + slotWhen(c, slot).uppercase(), color = MaterialTheme.colorScheme.secondary,
+                style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            Text(slot.item.label(), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onBackground,
+                fontWeight = FontWeight.Black, maxLines = 2)
+            slot.item.title?.let { Text(it, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground, maxLines = 1) }
+            Muted(slot.item.providerName?.let { "On $it" } ?: "No service chosen")
+            Spacer(Modifier.height(18.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TvButton("▶  Watch", { c.watch(context, slot) }, primary = true, width = ButtonWidth.Medium)
+                TvButton("Skip", { c.skip(slot) }, width = ButtonWidth.Medium)
+            }
         }
     }
 }
@@ -159,28 +190,34 @@ private fun HomeTab(c: MainController) {
     LazyColumn {
         item {
             hint?.let { Text(it, color = MaterialTheme.colorScheme.secondary, modifier = Modifier.padding(top = 8.dp)) }
-            Heading("Now")
-            if (h?.now != null) SlotCard(c, h.now, big = true)
-            else Muted("Nothing scheduled yet. Add shows in My Shows, then make a channel in My Channels.")
+            Spacer(Modifier.height(16.dp))
+            if (h?.now != null) HeroCard(c, h.now)
+            else {
+                Heading("Now")
+                Muted("Nothing scheduled yet. Add shows in My Shows, then make a channel in My Channels.")
+            }
         }
         if (!h?.upNext.isNullOrEmpty()) item {
             Heading("Up next")
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) { items(h!!.upNext, key = { it.id }) { SlotCard(c, it) } }
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) { items(h!!.upNext, key = { it.id }) { SlotCard(c, it) } }
         }
         if (!h?.channels.isNullOrEmpty()) item {
             Heading("Your channels")
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 items(h!!.channels, key = { it.id }) { ch ->
-                    Card(onClick = { c.select(Tab.Channels) }, modifier = Modifier.size(260.dp, 100.dp)) {
-                        Column(Modifier.padding(14.dp)) {
-                            Text(ch.name, style = MaterialTheme.typography.titleMedium)
+                    Card(onClick = { c.select(Tab.Channels) }, modifier = Modifier.size(280.dp, 110.dp)) {
+                        Column(Modifier.fillMaxSize().background(
+                            androidx.compose.ui.graphics.Brush.linearGradient(listOf(MaterialTheme.colorScheme.surface, androidx.compose.ui.graphics.Color(0xFF3A1019)))
+                        ).padding(16.dp)) {
+                            Text(ch.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1)
                             Text(ch.nextStart?.let { "Next: " + formatTime(it, c.timezone) } ?: "Nothing scheduled",
-                                style = MaterialTheme.typography.bodySmall)
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
                         }
                     }
                 }
             }
         }
+        item { Spacer(Modifier.height(24.dp)) }
     }
 }
 
@@ -192,31 +229,33 @@ private fun ShowsTab(c: MainController) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Heading("My Shows")
                 Spacer(Modifier.width(20.dp))
-                Button(onClick = { c.openSearch() }) { Text("Add a show") }
+                TvButton("Add a show", { c.openSearch() }, primary = true)
             }
             if (c.library.isEmpty()) Muted("No shows yet. Choose \"Add a show\" to search.")
         }
         items(c.library, key = { it.id }) { e -> ShowRow(c, e) }
-        item { Muted("Show data from TVmaze (tvmaze.com), CC BY-SA 4.0", Modifier.padding(top = 16.dp)) }
+        item { Muted("Show data and pictures from TVmaze (tvmaze.com), CC BY-SA 4.0", Modifier.padding(top = 16.dp)) }
     }
 }
 
 @Composable
 private fun ShowRow(c: MainController, e: LibraryEntry) {
     Row(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp)).padding(14.dp),
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp)).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Art(e.show.posterUrl, Modifier.size(60.dp, 88.dp), corner = 8.dp)
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
-            Text(e.show.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            Text(e.show.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
             Muted(
                 (e.nextEpisode?.let { "Next: ${it.label()}" + (it.title?.let { t -> " · $t" } ?: "") } ?: "All caught up") +
                     " · ${e.watchedCount}/${e.show.episodeCount} watched"
             )
         }
-        OutlinedButton(onClick = { c.pickProvider(e) }) { Text(e.preferredProvider?.let { providerLabel(it) } ?: "Choose service") }
-        Spacer(Modifier.width(8.dp))
-        OutlinedButton(onClick = { c.removeShow(e) }) { Text("Remove") }
+        TvButton(e.preferredProvider?.let { providerLabel(it) } ?: "Choose service", { c.pickProvider(e) }, width = ButtonWidth.Medium)
+        Spacer(Modifier.width(10.dp))
+        TvButton("Remove", { c.removeShow(e) }, width = ButtonWidth.Small)
     }
 }
 
@@ -230,7 +269,7 @@ private fun ChannelsTab(c: MainController) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Heading("My Channels")
                 Spacer(Modifier.width(20.dp))
-                Button(onClick = { c.overlay = Overlay.NewChannel }) { Text("New channel") }
+                TvButton("New channel", { c.overlay = Overlay.NewChannel }, primary = true)
             }
             if (c.channels.isEmpty()) Muted("Make a channel, add a few shows, and TVShuffle plans your nights.")
         }
@@ -240,9 +279,9 @@ private fun ChannelsTab(c: MainController) {
 
 @Composable
 private fun ChannelBlock(c: MainController, ch: Channel) {
-    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp)).padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp)).padding(18.dp)) {
         val sched = ch.schedules.firstOrNull()
-        Text(ch.name, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+        Text(ch.name, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
         Muted(sched?.let {
             (if (it.kind == "anytime") "Anytime (no set time)" else "Every night at ${format24(it.startTimeLocal)}") +
                 if (it.pausedFrom != null) " (paused)" else ""
@@ -250,30 +289,32 @@ private fun ChannelBlock(c: MainController, ch: Channel) {
         if (ch.items.size > 1) Muted("Use ▲ and ▼ to change the order. Tonight's lineup updates right away.")
         ch.items.forEachIndexed { i, item ->
           key(item.id) {
-            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = { c.moveInChannel(ch, i, -1) }) { Text("▲") }
+            Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                TvButton("▲", { c.moveInChannel(ch, i, -1) }, width = ButtonWidth.Square)
                 Spacer(Modifier.width(6.dp))
-                OutlinedButton(onClick = { c.moveInChannel(ch, i, +1) }) { Text("▼") }
+                TvButton("▼", { c.moveInChannel(ch, i, +1) }, width = ButtonWidth.Square)
+                Spacer(Modifier.width(14.dp))
+                Art(item.imageUrl, Modifier.size(40.dp, 58.dp), corner = 6.dp)
                 Spacer(Modifier.width(12.dp))
-                Text("${i + 1}. ${item.title}", color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.width(340.dp))
+                Text("${i + 1}. ${item.title}", color = MaterialTheme.colorScheme.onSurface, maxLines = 1, modifier = Modifier.width(280.dp))
                 val next = if (item.sourceType == "youtube_channel") {
                     item.nextVideoTitle?.let { "Next: $it" } ?: "No new videos"
                 } else if (item.finished) "Finished" else item.nextEpisode?.let { "Next: ${it.label()}" } ?: ""
-                Muted(next, Modifier.width(300.dp))
-                OutlinedButton(onClick = { c.removeFromChannel(ch, item.id) }) { Text("Remove") }
+                Muted(next, Modifier.weight(1f).padding(end = 10.dp))
+                TvButton("Remove", { c.removeFromChannel(ch, item.id) }, width = ButtonWidth.Small)
             }
           }
         }
-        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            val context = LocalContext.current
-            Button(onClick = { c.playChannel(context, ch) }) { Text("Play channel") }
-            OutlinedButton(onClick = { c.pickShow(ch) }) { Text("Add show") }
-            OutlinedButton(onClick = { c.pickYouTube(ch) }) { Text("Add YouTube") }
-            OutlinedButton(onClick = { c.pickFranchise(ch) }) { Text("Add franchise") }
+        val context = LocalContext.current
+        Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            TvButton("▶  Play channel", { c.playChannel(context, ch) }, primary = true)
+            TvButton("Add show", { c.pickShow(ch) })
+            TvButton("Add YouTube", { c.pickYouTube(ch) })
+            TvButton("Add franchise", { c.pickFranchise(ch) })
         }
-        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(onClick = { c.overlay = Overlay.PickTime(ch) }) { Text("Time") }
-            OutlinedButton(onClick = { c.deleteChannel(ch) }) { Text("Delete channel") }
+        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            TvButton("Time", { c.overlay = Overlay.PickTime(ch) })
+            TvButton("Delete channel", { c.deleteChannel(ch) })
         }
     }
 }
@@ -286,10 +327,12 @@ private fun ScheduleTab(c: MainController) {
         if (c.guide.isEmpty()) item { Muted("Nothing scheduled.") }
         items(c.guide, key = { it.id }) { s ->
             Card(onClick = { }, modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(12.dp)) {
-                    Text(if (s.anytime) "In line" else formatTime(s.startsAt, c.timezone), modifier = Modifier.width(220.dp))
-                    Text(s.channel, modifier = Modifier.width(240.dp))
-                    Text(s.item.label() + (s.item.title?.let { " · $it" } ?: ""), modifier = Modifier.weight(1f))
+                Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Art(s.item.wideArt, Modifier.size(96.dp, 54.dp), corner = 6.dp)
+                    Spacer(Modifier.width(16.dp))
+                    Text(if (s.anytime) "In line" else formatTime(s.startsAt, c.timezone), modifier = Modifier.width(200.dp))
+                    Text(s.channel, modifier = Modifier.width(220.dp), maxLines = 1)
+                    Text(s.item.label() + (s.item.title?.let { " · $it" } ?: ""), modifier = Modifier.weight(1f), maxLines = 1)
                     Text(if (s.state == "planned") (s.item.providerName ?: "") else s.state)
                 }
             }
@@ -311,20 +354,18 @@ private fun YouTubeTab(c: MainController) {
             !st.connected -> item {
                 Column {
                     Muted("Connect your YouTube account to pick channels from your subscriptions.")
-                    Button(onClick = { c.connectYouTube() }, modifier = Modifier.padding(top = 10.dp)) { Text("Connect YouTube") }
+                    TvButton("Connect YouTube", { c.connectYouTube() }, Modifier.padding(top = 10.dp), primary = true, width = ButtonWidth.Large)
                 }
             }
             else -> {
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         val ctx = LocalContext.current
-                        Button(onClick = { c.playQueue(ctx) }) { Text("Play all") }
-                        OutlinedButton(onClick = { c.toggleYouTubePlayer() }) {
-                            Text(if (c.youtubeInApp) "Plays in: TVShuffle" else "Plays in: YouTube app")
-                        }
-                        OutlinedButton(onClick = { c.openSubscriptions() }) { Text("Add channels") }
-                        OutlinedButton(onClick = { c.checkNewVideos() }) { Text("Check for new videos") }
-                        OutlinedButton(onClick = { c.disconnectYouTube() }) { Text("Disconnect") }
+                        TvButton("▶  Play all", { c.playQueue(ctx) }, primary = true, width = 145.dp)
+                        TvButton(if (c.youtubeInApp) "Plays in: TVShuffle" else "Plays in: YouTube", { c.toggleYouTubePlayer() }, width = 210.dp)
+                        TvButton("Add channels", { c.openSubscriptions() }, width = 145.dp)
+                        TvButton("Check for new", { c.checkNewVideos() }, width = 145.dp)
+                        TvButton("Disconnect", { c.disconnectYouTube() }, width = 145.dp)
                     }
                     Muted(if (c.youtubeInApp) "TVShuffle player: OK pauses, Right skips ahead, Left goes back, Up plays the next video, Back stops."
                         else if (com.tvshuffle.tv.autopilot.Autopilot.enabled) "Videos open in the YouTube app. When one ends, TVShuffle Auto opens the next."
@@ -349,13 +390,15 @@ private fun FollowRow(c: MainController, f: YouTubeFollow) {
         Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp)).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Art(f.channel.thumbnailUrl, Modifier.size(56.dp, 56.dp), corner = 28.dp)
+        Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(f.channel.title, color = MaterialTheme.colorScheme.onSurface)
             Muted("${f.queued} unwatched")
         }
-        OutlinedButton(onClick = { c.toggleShorts(f) }) { Text(if (f.excludeShorts) "Shorts: off" else "Shorts: on") }
-        Spacer(Modifier.width(8.dp))
-        OutlinedButton(onClick = { c.unfollow(f) }) { Text("Remove") }
+        TvButton(if (f.excludeShorts) "Shorts: off" else "Shorts: on", { c.toggleShorts(f) }, width = ButtonWidth.Medium)
+        Spacer(Modifier.width(10.dp))
+        TvButton("Remove", { c.unfollow(f) }, width = ButtonWidth.Small)
     }
 }
 
@@ -367,14 +410,16 @@ private fun VideoRow(c: MainController, v: YouTubeVideo, index: Int) {
         Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp)).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Art(v.thumbnailUrl, Modifier.size(128.dp, 72.dp), corner = 8.dp)
+        Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(v.title, color = MaterialTheme.colorScheme.onSurface)
+            Text(v.title, color = MaterialTheme.colorScheme.onSurface, maxLines = 2)
             Muted("${v.channel} · ${duration(v.durationSeconds)}" + if (v.status == "started" || v.status == "in_progress") " · started" else "")
         }
         val ctx = LocalContext.current
-        Button(onClick = { c.playQueue(ctx, index) }) { Text("Play") }
-        Spacer(Modifier.width(8.dp))
-        OutlinedButton(onClick = { c.skipVideo(v) }) { Text("Skip") }
+        TvButton("Play", { c.playQueue(ctx, index) }, primary = true, width = ButtonWidth.Small)
+        Spacer(Modifier.width(10.dp))
+        TvButton("Skip", { c.skipVideo(v) }, width = ButtonWidth.Small)
     }
 }
 

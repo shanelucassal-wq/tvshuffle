@@ -14,8 +14,8 @@ android {
         applicationId = "com.tvshuffle.tv"
         minSdk = 26
         targetSdk = 35
-        versionCode = 13
-        versionName = "0.3.9"
+        versionCode = 14
+        versionName = "0.4.0"
     }
 
     // Two editions from one codebase, installable side by side:
@@ -82,6 +82,7 @@ dependencies {
     implementation(libs.coroutines.android)
     implementation(libs.serialization.json)
     implementation(libs.okhttp)
+    implementation(libs.coil.compose)
 
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)

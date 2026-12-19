@@ -108,6 +108,10 @@ def create_app() -> FastAPI:
     for module in (system, devices, profiles, providers, library, history, channels, playback, youtube, franchises):
         app.include_router(module.router, prefix="/v1")
     app.include_router(admin_router)
+    from fastapi.staticfiles import StaticFiles
+    from pathlib import Path as _P
+
+    app.mount("/admin/static", StaticFiles(directory=str(_P(__file__).parent / "admin" / "static")), name="admin-static")
 
     @app.get("/", include_in_schema=False)
     def root():

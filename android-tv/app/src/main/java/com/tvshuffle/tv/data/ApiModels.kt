@@ -76,6 +76,7 @@ data class EpisodeBrief(
     @SerialName("runtime_minutes") val runtimeMinutes: Int? = null,
     /** Set when the episode is another show's (franchise channels, crossover parts). */
     val show: String? = null,
+    @SerialName("image_url") val imageUrl: String? = null,
 ) {
     fun label(): String = (show?.let { "$it " } ?: "") + if (episode != null) "S${season}E$episode" else "S$season special"
 }
@@ -119,7 +120,10 @@ data class LibraryAdd(
 data class LibraryUpdate(@SerialName("preferred_provider") val preferredProvider: String)
 
 @Serializable
-data class ShowOut(val id: String, val title: String, val network: String? = null, @SerialName("episode_count") val episodeCount: Int = 0)
+data class ShowOut(
+    val id: String, val title: String, val network: String? = null, @SerialName("episode_count") val episodeCount: Int = 0,
+    @SerialName("poster_url") val posterUrl: String? = null, @SerialName("backdrop_url") val backdropUrl: String? = null,
+)
 
 @Serializable
 data class LibraryEntry(
@@ -151,6 +155,7 @@ data class ChannelItem(
     @SerialName("next_episode") val nextEpisode: EpisodeBrief? = null,
     val finished: Boolean = false,
     @SerialName("next_video_title") val nextVideoTitle: String? = null,
+    @SerialName("image_url") val imageUrl: String? = null,
 )
 
 @Serializable
@@ -199,7 +204,11 @@ data class SlotItem(
     @SerialName("provider_name") val providerName: String? = null,
     @SerialName("youtube_video_id") val youtubeVideoId: String? = null,
     @SerialName("thumbnail_url") val thumbnailUrl: String? = null,
+    @SerialName("poster_url") val posterUrl: String? = null,
+    @SerialName("backdrop_url") val backdropUrl: String? = null,
 ) {
+    /** Wide (16:9) picture for cards: the episode still, else the show's background art, else its poster. */
+    val wideArt: String? get() = thumbnailUrl ?: backdropUrl ?: posterUrl
     val isYouTube: Boolean get() = type == "youtube_video"
 
     /** "Survivor S1E1" for episodes; the channel name for YouTube videos (the video title is shown separately). */

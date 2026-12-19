@@ -4,6 +4,13 @@ All notable changes to TVShuffle are recorded here.
 
 ## [Unreleased]
 
+### 2026-12-19: New look (backend 0.7.0, Android 0.4.0, Roku 0.8)
+* Brand art drawn by `scripts/make_brand_art.py` (logo, Roku icons and splash, Android TV banner and icon, admin logo). Cinema palette: near-black, red, gold. Colours stay in branding.json / branding.xml / Branding.brs.
+* Backend: migration 0008 (`shows.backdrop_url`, `episodes.image_url`) from TVmaze; one-time background backfill for existing shows; artwork fields on slots (`thumbnail_url`, `poster_url`, `backdrop_url`), channel items (`image_url`), episodes (`image_url`) and shows (`backdrop_url`). Additive only.
+* Android 0.4.0: Coil image loading; big "Now" banner with the show's art; picture cards for Up next, posters in My Shows and channels, thumbnails in Schedule and YouTube; every button a fixed width.
+* Roku 0.8: logo header, red focus bar, picture panel and faint backdrop for the focused row.
+* Admin: service links page lists shows without a link first, with a "Find it on <service>" search link. `scripts/autostart-on.bat` / `autostart-off.bat` start the server at Windows sign-in.
+
 ### 2026-12-19: Backend 0.6.4
 * Roku: Prime Video links are sent with `mediaType=movie` (the form reported to work for Prime's Roku app, with an ASIN from an amazon.com/gp/video/detail/B0... page). Untested. Other services unchanged.
 

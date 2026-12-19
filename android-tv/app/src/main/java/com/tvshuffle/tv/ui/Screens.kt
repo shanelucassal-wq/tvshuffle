@@ -69,7 +69,10 @@ private fun Centered(content: @Composable () -> Unit) {
 @Composable
 private fun Header() {
     Column {
-        Text(stringResource(R.string.brand_name), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onBackground)
+        androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource(R.drawable.wordmark), contentDescription = stringResource(R.string.brand_name),
+            modifier = Modifier.height(44.dp).padding(bottom = 6.dp),
+        )
         Text(stringResource(R.string.brand_tagline), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.secondary)
     }
 }

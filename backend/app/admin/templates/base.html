@@ -25,7 +25,7 @@
 </style>
 </head>
 <body><main>
-  <h1>{{ brand.name }} <span>admin</span></h1>
+  <h1>{% if brand.logo_url %}<img src="{{ brand.logo_url }}" alt="{{ brand.name }}" style="height:34px;vertical-align:middle"> {% else %}{{ brand.name }} {% endif %}<span>admin</span></h1>
   <p class="tag">{{ brand.tagline }}</p>
   {% block body %}{% endblock %}
 </main></body>

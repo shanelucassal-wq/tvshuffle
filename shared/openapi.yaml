@@ -4,7 +4,7 @@ info:
   title: TVShuffle API
   description: Shared backend for the TVShuffle Android TV, Google TV and Roku apps.
     See docs/API-CONTRACTS.md.
-  version: 0.6.4
+  version: 0.7.0
 paths:
   /v1/health:
     get:
@@ -3089,6 +3089,13 @@ components:
           - type: string
           - type: 'null'
           title: Next Video Title
+        image_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Image Url
+          description: Poster of the show (first show for a franchise) or YouTube
+            channel art
       type: object
       required:
       - id
@@ -3333,6 +3340,12 @@ components:
           title: Show
           description: Set when the episode belongs to another show than the item's
             (franchise items, crossover parts)
+        image_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Image Url
+          description: Episode still (TVmaze), when there is one
       type: object
       required:
       - id
@@ -3380,6 +3393,12 @@ components:
           title: Show
           description: Set when the episode belongs to another show than the item's
             (franchise items, crossover parts)
+        image_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Image Url
+          description: Episode still (TVmaze), when there is one
         overview:
           anyOf:
           - type: string
@@ -4549,6 +4568,12 @@ components:
           - type: string
           - type: 'null'
           title: Poster Url
+        backdrop_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Backdrop Url
+          description: Wide background art, when TVmaze has one
         episode_count:
           type: integer
           title: Episode Count
@@ -4679,6 +4704,19 @@ components:
           - type: string
           - type: 'null'
           title: Thumbnail Url
+          description: Episode still or video thumbnail (16:9)
+        poster_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Poster Url
+          description: Show poster (2:3), episodes only
+        backdrop_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Backdrop Url
+          description: Show background art (16:9), episodes only
       type: object
       required:
       - type

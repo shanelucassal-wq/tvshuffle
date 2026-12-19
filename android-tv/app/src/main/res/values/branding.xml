@@ -3,9 +3,9 @@
 <resources>
     <string name="brand_name">TVShuffle</string>
     <string name="brand_tagline">Your TV. Your Shows. Your Schedule.</string>
-    <color name="brand_primary">#FF6C4CF1</color>
-    <color name="brand_accent">#FFFFB547</color>
-    <color name="brand_background">#FF0E0B1F</color>
-    <color name="brand_surface">#FF1B1735</color>
-    <color name="brand_text">#FFF5F3FF</color>
+    <color name="brand_primary">#FFD7263D</color>
+    <color name="brand_accent">#FFF2B544</color>
+    <color name="brand_background">#FF0A0A0D</color>
+    <color name="brand_surface">#FF18161D</color>
+    <color name="brand_text">#FFF6F3EC</color>
 </resources>
