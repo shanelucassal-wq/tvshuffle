@@ -4,6 +4,9 @@ All notable changes to TVShuffle are recorded here.
 
 ## [Unreleased]
 
+### 2026-12-18: Android 0.3.6
+* TVShuffle Auto: when a program or video ends, an "Up next" card counts down 10 seconds with Play now / Stop (Back also stops) before opening the next one.
+
 ### 2026-12-18: Android 0.3.5
 * TVShuffle Auto: YouTube videos end 2.5 s before the end (any length), checked every second, so TVShuffle takes over before YouTube's own autoplay starts a random video.
 

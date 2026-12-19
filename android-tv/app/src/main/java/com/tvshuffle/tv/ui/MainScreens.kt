@@ -417,6 +417,15 @@ private fun OverlayDialog(c: MainController, o: Overlay) {
                         OutlinedButton(onClick = { c.answer(o.pending, null) }) { Text("Ask later") }
                     }
                 }
+                is Overlay.UpNext -> {
+                    Muted(o.where)
+                    DialogTitle("Up next: ${o.title}")
+                    Muted("Starting in ${c.upNextSeconds} seconds", Modifier.padding(bottom = 12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Button(onClick = { c.upNextNow() }, modifier = Modifier.focusRequester(focus)) { Text("Play now") }
+                        OutlinedButton(onClick = { c.upNextStop() }) { Text("Stop") }
+                    }
+                }
                 is Overlay.Manual -> {
                     DialogTitle("Watch ${o.title}")
                     Text(o.text, color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp)

@@ -31,6 +31,7 @@ import java.time.temporal.ChronoUnit
 
 /** The YouTube app for Android TV / Google TV (opened with a standard youtube.com link). */
 const val YOUTUBE_PACKAGE = "com.google.android.youtube.tv"
+const val UP_NEXT_SECONDS = 10
 
 enum class Tab(val label: String) { Home("Home"), Shows("My Shows"), Channels("My Channels"), YouTube("YouTube"), Schedule("Schedule") }
 
@@ -56,6 +57,8 @@ sealed interface Overlay {
     data class PickShow(val channel: Channel, val options: List<LibraryEntry>) : Overlay
     data class PickTime(val channel: Channel) : Overlay
     data object NewChannel : Overlay
+    /** TVShuffle Auto: a short countdown before the next program opens, so you can see what's next or stop. */
+    data class UpNext(val title: String, val where: String) : Overlay
     data class Search(val query: String, val results: List<ShowCandidate>, val busy: Boolean = false, val error: String? = null) : Overlay
     data class YouTubeSignIn(val code: String? = null, val url: String? = null, val note: String? = null) : Overlay
     data class YouTubeSubs(val channels: List<YouTubeChannel>, val busy: Boolean = false) : Overlay
@@ -189,7 +192,7 @@ class MainController(
         }
         val slot = api.nextSlot(channelId)
         if (slot == null) { message = "That's the end of the lineup."; refresh(); return@launchSafe }
-        watch(context, slot)
+        showUpNext(slot.item.label() + (slot.item.title?.let { " · $it" } ?: ""), "Next on ${slot.channel}") { watch(context, slot) }
     }
 
     fun answer(pending: PendingConfirmation, outcome: String?) = launchSafe {
@@ -269,7 +272,38 @@ class MainController(
         channels = api.channels()
     }
 
-    fun close() { overlay = null; signInJob?.cancel() }
+    fun close() {
+        if (overlay is Overlay.UpNext) { upNextStop(); return }
+        overlay = null; signInJob?.cancel()
+    }
+
+    // ---------- Up next countdown (TVShuffle Auto) ----------
+    var upNextSeconds by mutableStateOf(0)
+    private var upNextJob: Job? = null
+    private var upNextGo: (() -> Unit)? = null
+
+    private fun showUpNext(title: String, where: String, go: () -> Unit) {
+        upNextJob?.cancel()
+        upNextGo = go
+        overlay = Overlay.UpNext(title, where)
+        upNextJob = scope.launch {
+            for (sec in UP_NEXT_SECONDS downTo 1) { upNextSeconds = sec; delay(1_000) }
+            upNextNow()
+        }
+    }
+
+    fun upNextNow() {
+        upNextJob?.cancel(); upNextJob = null
+        if (overlay is Overlay.UpNext) overlay = null
+        upNextGo?.invoke(); upNextGo = null
+    }
+
+    fun upNextStop() {
+        upNextJob?.cancel(); upNextJob = null; upNextGo = null
+        if (overlay is Overlay.UpNext) overlay = null
+        message = "Stopped. Pick something to watch whenever you're ready."
+        refresh()
+    }
 
     // ---------- YouTube ----------
     fun refreshYouTube() = launchSafe {
@@ -360,7 +394,9 @@ class MainController(
     fun continueQueue(context: Context, finishedVideoId: String) = launchSafe {
         api.youtubeProgress(finishedVideoId, "completed")
         ytQueue = api.youtubeQueue()
-        if (ytQueue.isEmpty()) message = "That's everything in your YouTube queue." else playQueue(context, 0)
+        val next = ytQueue.firstOrNull()
+        if (next == null) message = "That's everything in your YouTube queue."
+        else showUpNext(next.title, "Next from ${next.channel}") { playQueue(context, 0) }
     }
 
     private fun openYouTubeApp(context: Context, youtubeId: String) {
