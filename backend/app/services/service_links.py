@@ -108,3 +108,11 @@ def android_uri(provider_slug: str, link: ServiceLink, episode_level: bool) -> s
         data = json.dumps({"pvid": link.content_id, "type": "PROGRAMME", "action": "PLAY"}, separators=(",", ":"))
         return "https://www.peacocktv.com/deeplink?deeplinkData=" + quote(data, safe="")
     return link.url
+
+
+def roku_media_type(provider_slug: str, level: str) -> str:
+    """mediaType for a Roku deep link. Prime Video's Roku app is reported to take an ASIN with mediaType=movie for
+    every title, episodes included (roku-deeplink-spec, community, unverified). Everything else: episode/series."""
+    if provider_slug == "prime_video":
+        return "movie"
+    return level

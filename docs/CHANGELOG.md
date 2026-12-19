@@ -4,6 +4,9 @@ All notable changes to TVShuffle are recorded here.
 
 ## [Unreleased]
 
+### 2026-12-19: Backend 0.6.4
+* Roku: Prime Video links are sent with `mediaType=movie` (the form reported to work for Prime's Roku app, with an ASIN from an amazon.com/gp/video/detail/B0... page). Untested. Other services unchanged.
+
 ### 2026-12-19: Backend 0.6.3
 * Android: a Peacock **episode** link (a peacocktv.com `/watch/...` or `/watch-online/...` episode page) is now sent as Peacock's own `https://www.peacocktv.com/deeplink?deeplinkData={"pvid":<id>,"type":"PROGRAMME","action":"PLAY"}` form, which is the only https pattern Peacock's Android app accepts. Format from community reports, untested. Other services and Roku unchanged.
 

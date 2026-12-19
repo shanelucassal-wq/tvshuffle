@@ -92,6 +92,9 @@ TVShuffle reads the service's ID from it (`app/services/service_links.py`; the I
   that form with `action: PLAY` and the episode page's trailing ID as `pvid`. Some reports say the TV app blocks
   outside links entirely; unverified. Peacock on Roku: no public contentId format found.
 
+* **Prime Video on Roku (0.6.4):** ASIN (B + 9 characters, from amazon.com/gp/video/detail/...) with `mediaType=movie`
+  for every title, per jacob-meacham/roku-deeplink-spec (not device-verified there). Prime may then show its profile picker.
+
 Device results are recorded on the admin page ("Test results"). Results so far:
 
 | Service | Roku: episode link | Roku: show link | Android: link |

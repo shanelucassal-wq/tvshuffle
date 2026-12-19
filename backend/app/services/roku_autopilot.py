@@ -131,11 +131,11 @@ def launch_episode(db: Session, ip: str, app_id: str, show: Show, prov, ep: Epis
     episode from its own bookmarks) or 'app' (no link saved: the app's home page)."""
     link = service_links.find(db, show.id, prov.id, ep.id)
     if link:
-        ecp.launch(ip, app_id, content_id=link.content_id, media_type="episode")
+        ecp.launch(ip, app_id, content_id=link.content_id, media_type=service_links.roku_media_type(prov.slug, "episode"))
         return "episode"
     link = service_links.find(db, show.id, prov.id, None)
     if link:
-        ecp.launch(ip, app_id, content_id=link.content_id, media_type="series")
+        ecp.launch(ip, app_id, content_id=link.content_id, media_type=service_links.roku_media_type(prov.slug, "series"))
         return "series"
     ecp.launch(ip, app_id)
     return "app"

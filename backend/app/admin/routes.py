@@ -290,6 +290,7 @@ def roku_links_test(request: Request, device_id: str = Form(...), show_id: str =
         if kind != "app" and link is None:
             return RedirectResponse("/admin/roku-links?err=Save a link first", status_code=303)
         media = {"episode": "episode", "series": "series"}.get(kind)
+        media = service_links.roku_media_type(prov.slug, media) if media else None
         roku_ecp.launch(device.lan_ip, app_id, content_id=link.content_id if link else None, media_type=media)
     except ApiError as exc:
         return RedirectResponse(f"/admin/roku-links?err={exc.message}", status_code=303)

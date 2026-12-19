@@ -6,6 +6,7 @@ import pytest
 
 from app.errors import ApiError
 from app.models import RokuLinkTest, YouTubeChannel, YouTubeVideo
+from app.services import service_links
 from app.services.service_links import parse
 from tests.test_roku_autopilot import lineup, roku, setup_roku  # noqa: F401  (roku is a fixture)
 
@@ -136,3 +137,9 @@ def test_android_gets_deep_link_only_when_a_link_is_saved(tv):
           episode_url="https://www.peacocktv.com/watch-online/tv/the-blacklist/123456/seasons/1/episodes/pilot-episode-1/a07680f7-537d-36b5-ac74-03896c8b738a")
     ep = c.get("/v1/playback/resolve", params={"item_id": item["id"], "platform": "android_tv"}, headers=h).json()["plans"][0]
     assert "a07680f7-537d-36b5-ac74-03896c8b738a" in ep["uri"] and ep["uri"].startswith("https://www.peacocktv.com/deeplink?")
+
+
+def test_prime_roku_links_use_movie_media_type():
+    assert service_links.roku_media_type("prime_video", "episode") == "movie"
+    assert service_links.roku_media_type("prime_video", "series") == "movie"
+    assert service_links.roku_media_type("peacock", "episode") == "episode"
