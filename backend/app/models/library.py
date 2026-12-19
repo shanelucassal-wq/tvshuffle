@@ -19,6 +19,8 @@ class Show(TimestampedBase):
     status: Mapped[str | None] = mapped_column(String(40))
     overview: Mapped[str | None] = mapped_column(Text)
     poster_url: Mapped[str | None] = mapped_column(String(500))
+    # Wide background art from TVmaze; "" = looked for, none found (so the artwork backfill skips it).
+    backdrop_url: Mapped[str | None] = mapped_column(String(500))
     network: Mapped[str | None] = mapped_column(String(120))
     default_runtime_minutes: Mapped[int | None] = mapped_column(Integer)
     tvmaze_id: Mapped[int | None] = mapped_column(Integer, unique=True)
@@ -56,6 +58,7 @@ class Episode(TimestampedBase):
     title: Mapped[str | None] = mapped_column(String(300))
     overview: Mapped[str | None] = mapped_column(Text)
     runtime_minutes: Mapped[int | None] = mapped_column(Integer)
+    image_url: Mapped[str | None] = mapped_column(String(500))  # TVmaze episode still
     original_air_date: Mapped[date | None] = mapped_column(Date)
     airstamp: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     is_special: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)

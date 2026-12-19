@@ -48,7 +48,9 @@ class SlotBuilder:
             starts_at=as_utc(s.starts_at), ends_at_estimated=as_utc(s.ends_at_estimated),
             item=SlotItem(type="episode", id=ep.id, show_id=show.id, show=show.title, season=ep.season_number,
                           episode=ep.episode_number, title=ep.title, runtime_minutes=ep.runtime_minutes,
-                          provider=prov.slug if prov else None, provider_name=prov.name if prov else None),
+                          provider=prov.slug if prov else None, provider_name=prov.name if prov else None,
+                          thumbnail_url=ep.image_url or show.backdrop_url or None, poster_url=show.poster_url,
+                          backdrop_url=show.backdrop_url or None),
             state=s.state, generation=s.generation, anytime=sch.kind == "anytime",
         )
 
@@ -89,13 +91,17 @@ def item_out(db: Session, item: ChannelItem, profile_id: str) -> ChannelItemOut:
             title=f"{ytc.title} (YouTube)" if ytc else "(removed YouTube channel)", chronology_mode=item.chronology_mode,
             weight=item.weight, block_size=item.block_size, status=item.status, skip_watched=True,
             next_episode=None, finished=not q, next_video_title=q[0].title if q else None,
+            image_url=getattr(ytc, "thumbnail_url", None) if ytc else None,
         )
     if engine.is_franchise(item):
         f = db.get(Franchise, item.source_id)
         title = f"{f.name} (franchise)" if f else "(removed franchise)"
+        first = db.get(Show, sorted(f.members, key=lambda m: m.created_at)[0].show_id) if f and f.members else None
+        image = first.poster_url if first else None
     else:
         show = db.get(Show, item.source_id)
         title = show.title if show else "(removed show)"
+        image = show.poster_url if show else None
     cur = engine.ensure_cursor(db, item, profile_id)
     eps = engine.item_episodes(db, item, profile_id)
     nxt = None
@@ -105,12 +111,12 @@ def item_out(db: Session, item: ChannelItem, profile_id: str) -> ChannelItemOut:
             other = db.get(Show, e.show_id) if e.show_id != item.source_id else None
             nxt = EpisodeBrief(id=e.id, season=e.season_number, episode=e.episode_number, title=e.title,
                                runtime_minutes=e.runtime_minutes, is_special=e.is_special,
-                               show=other.title if other else None)
+                               show=other.title if other else None, image_url=e.image_url)
     return ChannelItemOut(
         id=item.id, position=item.position, source_type=item.source_type, source_id=item.source_id,
         title=title, chronology_mode=item.chronology_mode, weight=item.weight,
         block_size=item.block_size, status=item.status, skip_watched=engine.skip_watched(item),
-        next_episode=nxt, finished=cur.finished or not eps,
+        next_episode=nxt, finished=cur.finished or not eps, image_url=image,
     )
 
 

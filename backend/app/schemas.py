@@ -199,6 +199,7 @@ class EpisodeBrief(BaseModel):
     is_special: bool = False
     show: str | None = Field(None, description="Set when the episode belongs to another show than the item's "
                              "(franchise items, crossover parts)")
+    image_url: str | None = Field(None, description="Episode still (TVmaze), when there is one")
 
 
 class ShowOut(BaseModel):
@@ -210,6 +211,7 @@ class ShowOut(BaseModel):
     network: str | None
     overview: str | None
     poster_url: str | None
+    backdrop_url: str | None = Field(None, description="Wide background art, when TVmaze has one")
     episode_count: int
 
 
@@ -295,6 +297,7 @@ class ChannelItemOut(BaseModel):
     next_episode: EpisodeBrief | None
     finished: bool
     next_video_title: str | None = None
+    image_url: str | None = Field(None, description="Poster of the show (first show for a franchise) or YouTube channel art")
 
 
 class ScheduleIn(BaseModel):
@@ -375,7 +378,9 @@ class SlotItem(BaseModel):
     provider: str | None
     provider_name: str | None
     youtube_video_id: str | None = None
-    thumbnail_url: str | None = None
+    thumbnail_url: str | None = Field(None, description="Episode still or video thumbnail (16:9)")
+    poster_url: str | None = Field(None, description="Show poster (2:3), episodes only")
+    backdrop_url: str | None = Field(None, description="Show background art (16:9), episodes only")
 
 
 class Slot(BaseModel):

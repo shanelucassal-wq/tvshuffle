@@ -57,6 +57,18 @@ async def _roku_loop(seconds: int) -> None:
         await asyncio.to_thread(_roku_poll)
 
 
+def _artwork_backfill() -> None:
+    from app.services import tvmaze
+
+    try:
+        with SessionLocal() as db:
+            n = tvmaze.backfill_artwork(db)
+        if n:
+            log.info("Fetched artwork for %d shows", n)
+    except Exception as exc:  # noqa: BLE001 - artwork is cosmetic
+        log.warning("Artwork backfill failed: %s", exc)
+
+
 async def _youtube_loop(minutes: int) -> None:
     while True:
         await asyncio.sleep(60)
@@ -76,6 +88,8 @@ async def lifespan(_: FastAPI):
         tasks.append(asyncio.create_task(_youtube_loop(settings.youtube_refresh_interval_minutes)))
     if settings.roku_autopilot_loop:
         tasks.append(asyncio.create_task(_roku_loop(settings.roku_poll_seconds)))
+    if settings.artwork_backfill:
+        tasks.append(asyncio.create_task(asyncio.to_thread(_artwork_backfill)))
     yield
     for task in tasks:
         task.cancel()

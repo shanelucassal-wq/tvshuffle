@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     # Roku Autopilot: how often the PC asks a Roku what's playing while it is following a program.
     roku_autopilot_loop: bool = True
     roku_poll_seconds: int = 10
+    # Fetch show and episode artwork from TVmaze, once, for shows added before artwork was stored.
+    artwork_backfill: bool = True
 
 
 def _local_secret() -> str:

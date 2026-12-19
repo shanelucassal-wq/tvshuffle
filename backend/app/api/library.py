@@ -30,13 +30,14 @@ def episode_brief(e: Episode) -> EpisodeBrief:
         id=e.id, season=e.season_number, episode=e.episode_number, title=e.title,
         runtime_minutes=e.runtime_minutes,
         air_date=e.original_air_date.isoformat() if e.original_air_date else None, is_special=e.is_special,
+        image_url=e.image_url,
     )
 
 
 def show_out(db: Session, s: Show) -> ShowOut:
     return ShowOut(
         id=s.id, title=s.title, year_start=s.year_start, year_end=s.year_end, status=s.status, network=s.network,
-        overview=s.overview, poster_url=s.poster_url, episode_count=len(ordered_episodes(db, s.id)),
+        overview=s.overview, poster_url=s.poster_url, backdrop_url=s.backdrop_url or None, episode_count=len(ordered_episodes(db, s.id)),
     )
 
 

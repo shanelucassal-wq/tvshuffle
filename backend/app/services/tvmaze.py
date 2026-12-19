@@ -88,6 +88,38 @@ def candidate(show: dict) -> dict:
     }
 
 
+def backdrop(tvmaze_id: int) -> str:
+    """The show's main wide background image (TVmaze /images), or "" when it has none or the call fails."""
+    try:
+        imgs = _get(f"/shows/{tvmaze_id}/images")
+    except ApiError:
+        return ""
+    bgs = [i for i in imgs or [] if i.get("type") == "background"]
+    bgs.sort(key=lambda i: not i.get("main"))
+    for i in bgs:
+        res = i.get("resolutions") or {}
+        url = (res.get("original") or res.get("medium") or {}).get("url")
+        if url:
+            return url
+    return ""
+
+
+def backfill_artwork(db: Session, pause_seconds: float = 2.0) -> int:
+    """Re-import shows that were added before artwork was stored (backdrop_url still NULL). Returns how many."""
+    import time
+
+    done = 0
+    for show in list(db.scalars(select(Show).where(Show.backdrop_url.is_(None), Show.tvmaze_id.is_not(None)))):
+        try:
+            import_show(db, show.tvmaze_id)
+            db.commit()
+            done += 1
+        except Exception:  # noqa: BLE001 - one bad show must not stop the rest; it is retried next start
+            db.rollback()
+        time.sleep(pause_seconds)  # stay well inside TVmaze's rate limit
+    return done
+
+
 def search(query: str) -> list[dict]:
     data = _get("/search/shows", {"q": query})
     return [candidate(item["show"]) for item in data][:20]
@@ -118,6 +150,7 @@ def import_show(db: Session, tvmaze_id: int) -> tuple[Show, dict]:
     show.default_runtime_minutes = data.get("averageRuntime") or data.get("runtime")
     show.imdb_id = ext.get("imdb")
     show.tvdb_id = ext.get("thetvdb")
+    show.backdrop_url = backdrop(tvmaze_id)
     show.metadata_source = "tvmaze"
     show.metadata_refreshed_at = utcnow()
     db.flush()
@@ -149,6 +182,8 @@ def import_show(db: Session, tvmaze_id: int) -> tuple[Show, dict]:
         row.title = e.get("name")
         row.overview = clean_html(e.get("summary"))
         row.runtime_minutes = e.get("runtime") or show.default_runtime_minutes
+        img = e.get("image") or {}
+        row.image_url = img.get("original") or img.get("medium")
         row.original_air_date = _date(e.get("airdate"))
         row.airstamp = _stamp(e.get("airstamp"))
         season = seasons.get(row.season_number)

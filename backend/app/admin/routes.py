@@ -197,6 +197,21 @@ def _rokus(db: Session, owner: User) -> list[Device]:
         Device.user_id == owner.id, Device.revoked_at.is_(None), Device.platform == "roku", Device.lan_ip.is_not(None))))
 
 
+# Where to look for a show's page on each service: a web search limited to the service's site (no service API needed).
+FIND_SITES = {
+    "netflix": "netflix.com/title", "prime_video": "amazon.com/gp/video/detail", "peacock": "peacocktv.com",
+    "hulu": "hulu.com/series", "disney_plus": "disneyplus.com", "paramount_plus": "paramountplus.com/shows",
+    "max": "max.com", "apple_tv": "tv.apple.com", "espn": "espn.com",
+}
+
+
+def _find_url(provider_slug: str, title: str) -> str | None:
+    from urllib.parse import quote_plus
+
+    site = FIND_SITES.get(provider_slug)
+    return f"https://www.google.com/search?q={quote_plus(f'site:{site} "{title}"')}" if site else None
+
+
 def _link_rows(db: Session, owner: User) -> list[dict]:
     from app.models import LibraryEntry, Profile as P
     from app.services.library import ordered_episodes, watched_ids
@@ -218,8 +233,10 @@ def _link_rows(db: Session, owner: User) -> list[dict]:
             "show": e.show, "provider": prov, "next": nxt,
             "show_link": service_links.find(db, e.show_id, prov.id, None),
             "episode_link": service_links.find(db, e.show_id, prov.id, nxt.id) if nxt else None,
+            "find_url": _find_url(prov.slug, e.show.title),
         })
-    return sorted(rows, key=lambda r: (r["provider"].name, r["show"].title))
+    # Shows still missing a link come first.
+    return sorted(rows, key=lambda r: (r["show_link"] is not None or r["episode_link"] is not None, r["provider"].name, r["show"].title))
 
 
 @router.get("/roku-links", response_class=HTMLResponse)

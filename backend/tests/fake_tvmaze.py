@@ -34,6 +34,7 @@ def _episodes(sid):
                 "id": sid * 1000 + season * 100 + n, "name": f"{s['name']} {season}x{n}", "season": season, "number": n,
                 "type": "regular", "airdate": f"20{season:02d}-01-{n:02d}", "airstamp": f"20{season:02d}-01-{n:02d}T{s.get('hour', 1):02d}:00:00+00:00",
                 "runtime": s["runtime"], "summary": None,
+                "image": {"medium": f"https://img/ep{sid}{season}{n}m.jpg", "original": f"https://img/ep{sid}{season}{n}.jpg"},
             })
     return out
 
@@ -54,6 +55,12 @@ def handler(request: httpx.Request) -> httpx.Response:
         sid = int(parts[1])
         if sid not in SHOWS:
             return httpx.Response(404, json={})
+        if len(parts) == 3 and parts[2] == "images":
+            return httpx.Response(200, json=[
+                {"type": "poster", "main": True, "resolutions": {"original": {"url": f"https://img/p{sid}.jpg"}}},
+                {"type": "background", "main": False, "resolutions": {"original": {"url": f"https://img/bg{sid}b.jpg"}}},
+                {"type": "background", "main": True, "resolutions": {"original": {"url": f"https://img/bg{sid}.jpg"}}},
+            ] if sid != 4 else [])
         if len(parts) == 3 and parts[2] == "episodes":
             return httpx.Response(200, json=_episodes(sid) + [_special(sid)])
         data = _show(sid)

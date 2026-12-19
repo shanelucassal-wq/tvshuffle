@@ -31,7 +31,8 @@
 
 {% for r in rows %}
 <section>
-  <h2>{{ r.show.title }} <span class="muted">on {{ r.provider.name }}</span></h2>
+  <h2>{{ r.show.title }} <span class="muted">on {{ r.provider.name }}</span>{% if not r.show_link and not r.episode_link %} <span style="color:var(--a);font-size:14px">· no link yet</span>{% endif %}</h2>
+  {% if r.find_url %}<p style="margin:0"><a href="{{ r.find_url }}" target="_blank" rel="noopener" style="color:var(--a)">Find {{ r.show.title }} on {{ r.provider.name }} &#8599;</a> <span class="muted">(opens a search in a new tab; click the result, then copy the address)</span></p>{% endif %}
   <form method="post" action="/admin/roku-links/save">
     <input type="hidden" name="show_id" value="{{ r.show.id }}">
     <input type="hidden" name="provider" value="{{ r.provider.slug }}">
