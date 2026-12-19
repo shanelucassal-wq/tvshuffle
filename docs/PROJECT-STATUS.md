@@ -1,7 +1,24 @@
 # TVShuffle Project Status
 
-**Last updated:** 2026-12-18
-**Current phase:** Phase 3 (YouTube) built 2026-12-18 as v0.3.0; waiting for the owner's Google setup and device test. Phase 2 complete (device-tested 2026-12-18). TVShuffle Auto + Roku Autopilot built 2026-12-18 (backend 0.4.0), untested on devices. 
+**Last updated:** 2026-12-19
+**Current phase:** Phase 4 (franchise chronology) built 2026-12-19 as backend 0.6.0 / Android 0.3.8 / Roku 0.6; automated tests pass; NOT tested on devices. The owner chose to skip device testing of service links (backend 0.5.0) and Phase 4 for now.
+
+## Device-confirmed by the owner (2026-12-18)
+* Phase 2 lineup, hand-offs, "Did you finish?", cross-device sync. Quick reorder (Android ▲/▼, Roku move menu).
+* YouTube sign-in and subscriptions; YouTube in the official YouTube app; TVShuffle Auto end detection + 10 s Up next card.
+* Roku Autopilot opens the service's app (home page only, before service links).
+
+## Phase 4: Franchise chronology (built 2026-12-19; automated tests passing; NOT tested on devices)
+* Data (migration 0006): franchises, memberships, crossover events + parts (required flag), story orderings + entries (confidence, source), owner corrections. No franchise is hard-coded and no franchise data is shipped.
+* Engine (`app/services/chronology.py`): air order merged by TVmaze airstamp (confirmed) or date (estimated); crossover parts kept together in part order; optional story ordering; corrections applied last; validation (split or out-of-order crossover parts, missing air dates); same-night suggestions.
+* Channels: new item type `franchise` (one cursor walks the merged order; modes `franchise`/`broadcast` = air order, `story`); show items pull in required crossover parts from other shows (`include_crossovers`, default on). Watching an episode advances every item that plays it.
+* API: `GET/POST /v1/franchises`, `GET /v1/franchises/{id}`, `GET /v1/franchises/{id}/order?mode=`, `DELETE`. `EpisodeBrief.show` (other show's name).
+* Admin (PC): `/admin/franchises` (create, add/remove shows, crossovers typed as lines or from suggestions, story order paste, move episodes, undo moves, delete).
+* TV apps: Android 0.3.8 "Add franchise" button (air or story order); Roku 0.6 "+ Add a franchise". Nothing else changed in either app.
+* Tests: 9 new backend tests (fictional three-show franchise); 79 backend tests pass.
+
+## Service links (backend 0.5.0, Android 0.3.7; built 2026-12-19; NOT tested on devices)
+* See PROVIDER-CAPABILITIES.md §2a. Admin `/admin/roku-links`.
 
 ## TVShuffle Auto and Roku Autopilot (owner-approved 2026-12-18; built, automated tests passing, NOT tested on devices)
 

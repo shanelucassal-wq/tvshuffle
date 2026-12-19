@@ -197,6 +197,8 @@ class EpisodeBrief(BaseModel):
     runtime_minutes: int | None
     air_date: str | None = None
     is_special: bool = False
+    show: str | None = Field(None, description="Set when the episode belongs to another show than the item's "
+                             "(franchise items, crossover parts)")
 
 
 class ShowOut(BaseModel):
@@ -263,8 +265,9 @@ class HistoryOut(BaseModel):
 
 # ---------- channels ----------
 class ChannelItemIn(BaseModel):
-    source_type: Literal["show", "youtube_channel"] = "show"
-    source_id: str = Field(description="Show id (in the profile's library) or YouTube channel id (followed by the profile)")
+    source_type: Literal["show", "youtube_channel", "franchise"] = "show"
+    source_id: str = Field(description="Show id (in the profile's library), YouTube channel id (followed by the "
+                           "profile) or franchise id")
     chronology_mode: Literal["broadcast", "story", "franchise"] = "broadcast"
     weight: int = Field(1, ge=1, le=10)
     block_size: int = Field(1, ge=1, le=20)
@@ -534,3 +537,34 @@ class YouTubeProgress(BaseModel):
 
 class YouTubeRefreshOut(BaseModel):
     new_videos: int
+
+
+# ---------- Phase 4: franchises ----------
+class FranchiseShow(BaseModel):
+    id: str
+    title: str
+
+
+class FranchiseOut(BaseModel):
+    id: str
+    name: str
+    description: str | None
+    shows: list[FranchiseShow]
+    episode_count: int
+    crossover_count: int
+    has_story_order: bool
+
+
+class FranchiseIn(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    description: str | None = None
+    show_ids: list[str] = Field(min_length=1)
+
+
+class FranchiseOrderEntry(BaseModel):
+    position: int
+    episode: EpisodeBrief
+    confidence: Literal["confirmed", "likely", "estimated"]
+    note: str | None
+    crossover: str | None
+    watched: bool

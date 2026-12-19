@@ -266,6 +266,9 @@ private fun ChannelBlock(c: MainController, ch: Channel) {
             Button(onClick = { c.playChannel(context, ch) }) { Text("Play channel") }
             OutlinedButton(onClick = { c.pickShow(ch) }) { Text("Add show") }
             OutlinedButton(onClick = { c.pickYouTube(ch) }) { Text("Add YouTube") }
+            OutlinedButton(onClick = { c.pickFranchise(ch) }) { Text("Add franchise") }
+        }
+        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedButton(onClick = { c.overlay = Overlay.PickTime(ch) }) { Text("Start time") }
             OutlinedButton(onClick = { c.deleteChannel(ch) }) { Text("Delete channel") }
         }
@@ -514,6 +517,24 @@ private fun OverlayDialog(c: MainController, o: Overlay) {
                         items(o.options, key = { it.id }) { f ->
                             val mod = if (f == o.options.first()) Modifier.focusRequester(focus) else Modifier
                             OutlinedButton(onClick = { c.addYouTubeToChannel(o.channel, f) }, modifier = mod) { Text(f.channel.title) }
+                        }
+                    }
+                }
+                is Overlay.PickFranchise -> {
+                    DialogTitle("Add a franchise to ${o.channel.name}")
+                    if (o.options.isEmpty()) {
+                        Muted("No franchises to add. Make one on your PC: open the admin page and choose Franchises.")
+                        Button(onClick = { c.close() }, modifier = Modifier.focusRequester(focus)) { Text("OK") }
+                    }
+                    LazyColumn(Modifier.height(420.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(o.options, key = { it.id }) { f ->
+                            val mod = if (f == o.options.first()) Modifier.focusRequester(focus) else Modifier
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(f.name + " · " + f.shows.joinToString(", ") { it.title }, color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.width(360.dp))
+                                OutlinedButton(onClick = { c.addFranchiseToChannel(o.channel, f, "franchise") }, modifier = mod) { Text("Order aired") }
+                                if (f.hasStoryOrder) OutlinedButton(onClick = { c.addFranchiseToChannel(o.channel, f, "story") }) { Text("Story order") }
+                            }
                         }
                     }
                 }

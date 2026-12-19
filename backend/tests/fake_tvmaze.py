@@ -7,6 +7,10 @@ SHOWS = {
     2: {"name": "The Waltons", "network": "CBS", "web": None, "runtime": 50, "seasons": 1, "eps": 5},
     3: {"name": "The Blacklist", "network": "NBC", "web": None, "runtime": 43, "seasons": 1, "eps": 5},
     4: {"name": "Stranger Things", "network": None, "web": "Netflix", "runtime": 60, "seasons": 1, "eps": 3},
+    # A made-up franchise for chronology tests: three shows on the same nights at 8, 9 and 10 PM Eastern.
+    5: {"name": "City Fire", "network": "NBC", "web": None, "runtime": 43, "seasons": 1, "eps": 4, "hour": 1},
+    6: {"name": "City Med", "network": "NBC", "web": None, "runtime": 43, "seasons": 1, "eps": 4, "hour": 2},
+    7: {"name": "City Police", "network": "NBC", "web": None, "runtime": 43, "seasons": 1, "eps": 4, "hour": 3},
 }
 
 
@@ -28,7 +32,7 @@ def _episodes(sid):
         for n in range(1, s["eps"] + 1):
             out.append({
                 "id": sid * 1000 + season * 100 + n, "name": f"{s['name']} {season}x{n}", "season": season, "number": n,
-                "type": "regular", "airdate": f"20{season:02d}-01-{n:02d}", "airstamp": f"20{season:02d}-01-{n:02d}T01:00:00+00:00",
+                "type": "regular", "airdate": f"20{season:02d}-01-{n:02d}", "airstamp": f"20{season:02d}-01-{n:02d}T{s.get('hour', 1):02d}:00:00+00:00",
                 "runtime": s["runtime"], "summary": None,
             })
     return out

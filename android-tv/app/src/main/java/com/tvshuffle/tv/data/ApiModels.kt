@@ -74,9 +74,23 @@ data class EpisodeBrief(
     val episode: Int? = null,
     val title: String? = null,
     @SerialName("runtime_minutes") val runtimeMinutes: Int? = null,
+    /** Set when the episode is another show's (franchise channels, crossover parts). */
+    val show: String? = null,
 ) {
-    fun label(): String = if (episode != null) "S${season}E$episode" else "S$season special"
+    fun label(): String = (show?.let { "$it " } ?: "") + if (episode != null) "S${season}E$episode" else "S$season special"
 }
+
+@Serializable
+data class FranchiseShow(val id: String, val title: String)
+
+@Serializable
+data class Franchise(
+    val id: String,
+    val name: String,
+    val shows: List<FranchiseShow> = emptyList(),
+    @SerialName("episode_count") val episodeCount: Int = 0,
+    @SerialName("has_story_order") val hasStoryOrder: Boolean = false,
+)
 
 @Serializable
 data class ShowCandidate(
@@ -124,6 +138,7 @@ data class ReorderRequest(@SerialName("item_ids") val itemIds: List<String>)
 data class ChannelItemIn(
     @SerialName("source_id") val sourceId: String,
     @SerialName("source_type") val sourceType: String = "show",
+    @SerialName("chronology_mode") val chronologyMode: String = "broadcast",
 )
 
 @Serializable

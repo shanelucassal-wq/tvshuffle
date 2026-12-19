@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block body %}
+<p><a href="/admin/franchises" style="color:var(--a)">&larr; All franchises</a></p>
+{% if msg %}<div class="msg">{{ msg }}</div>{% endif %}
+{% if err %}<div class="err">{{ err }}</div>{% endif %}
+<section>
+  <h2>{{ f.name }}</h2>
+  <p class="muted">Shows: {{ titles.values()|join(', ') }}. To watch it, open My Channels on the TV and add this franchise to a channel.</p>
+  {% if issues %}<div class="err">{% for i in issues %}<div>{{ i }}</div>{% endfor %}</div>{% endif %}
+  <form method="post" action="/admin/franchises/{{ f.id }}/members" style="display:flex;gap:8px;align-items:end">
+    <div style="flex:1"><label>Add or remove a show</label>
+    <select name="show_id" style="width:100%;padding:10px;border-radius:8px;background:#00000033;color:var(--t)">
+      {% for sid, t in titles.items() %}<option value="{{ sid }}">{{ t }} (in this franchise)</option>{% endfor %}
+      {% for s in other_shows %}<option value="{{ s.id }}">{{ s.title }}</option>{% endfor %}
+    </select></div>
+    <button type="submit" name="action" value="add">Add</button>
+    <button type="submit" name="action" value="remove">Remove</button>
+  </form>
+</section>
+
+<section>
+  <h2>Crossovers</h2>
+  <p class="muted">Episodes that tell one story. Their parts always play together, in part order, and a channel that plays only one of the shows still gets the other parts.</p>
+  {% for r in events %}
+    <div style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #ffffff14;padding:8px 0">
+      <div><b>{{ r.event.name }}</b> <span class="muted">({{ r.event.confidence }}{% if r.event.source_ref %}, source: {{ r.event.source_ref }}{% endif %})</span><br>{{ r.parts|join(' → ') }}</div>
+      <form method="post" action="/admin/franchises/{{ f.id }}/crossover/{{ r.event.id }}/delete"><button class="link">Remove</button></form>
+    </div>
+  {% else %}<p class="muted">No crossovers recorded yet.</p>{% endfor %}
+  <form method="post" action="/admin/franchises/{{ f.id }}/crossover">
+    <label>Crossover name</label><input name="name" placeholder="Part 1 to 3 crossover">
+    <label>Its parts, one per line, in story order (for example: City Fire S03E10)</label>
+    <textarea name="lines" rows="4" style="width:100%;padding:10px;border-radius:8px;background:#00000033;color:var(--t)"></textarea>
+    <label>How sure is this?</label>
+    <select name="confidence" style="padding:10px;border-radius:8px;background:#00000033;color:var(--t)"><option value="confirmed">Confirmed</option><option value="likely" selected>Likely</option><option value="estimated">Estimated</option></select>
+    <label>Where it came from (optional)</label><input name="source" placeholder="e.g. network press release, fan wiki">
+    <button type="submit">Save crossover</button>
+  </form>
+  {% if suggestions %}
+  <details style="margin-top:16px"><summary>Nights when these shows aired back to back ({{ suggestions|length }}): possible crossovers</summary>
+    <p class="muted">Most of these are just a shared schedule. Save only the ones you know are crossovers.</p>
+    {% for g in suggestions %}
+    <form method="post" action="/admin/franchises/{{ f.id }}/crossover" style="display:flex;gap:8px;align-items:center;border-bottom:1px solid #ffffff14;padding:6px 0">
+      <input type="hidden" name="ids" value="{{ g.ids }}"><input type="hidden" name="confidence" value="likely">
+      <span style="flex:1">{{ g.date }}: {{ g.labels|join(' → ') }}</span>
+      <input name="name" placeholder="Name" style="width:160px">
+      <button type="submit" style="margin:0">Save as crossover</button>
+    </form>
+    {% endfor %}
+  </details>
+  {% endif %}
+</section>
+
+<section>
+  <h2>Story order</h2>
+  {% if story %}<p>A story order is saved ({{ story.entries|length }} episodes{% if story.source_description %}, source: {{ story.source_description }}{% endif %}). Channels set to "story" use it.</p>
+  <form method="post" action="/admin/franchises/{{ f.id }}/story"><button type="submit" name="clear" value="1">Remove story order</button></form>
+  {% else %}<p class="muted">None yet. Without one, story mode uses the air order.</p>{% endif %}
+  <form method="post" action="/admin/franchises/{{ f.id }}/story">
+    <label>Paste episodes in story order, one per line (for example: City Med S01E05). Episodes you leave out keep their place.</label>
+    <textarea name="lines" rows="6" style="width:100%;padding:10px;border-radius:8px;background:#00000033;color:var(--t)"></textarea>
+    <label>Where it came from</label><input name="source" placeholder="e.g. fan wiki watch order">
+    <label>How sure is this?</label>
+    <select name="confidence" style="padding:10px;border-radius:8px;background:#00000033;color:var(--t)"><option value="confirmed">Confirmed</option><option value="likely" selected>Likely</option><option value="estimated">Estimated</option></select>
+    <button type="submit">Save story order</button>
+  </form>
+</section>
+
+<section>
+  <h2>Move an episode</h2>
+  <form method="post" action="/admin/franchises/{{ f.id }}/move">
+    <label>Episode</label>
+    <select name="episode_id" style="width:100%;padding:10px;border-radius:8px;background:#00000033;color:var(--t)">
+      {% for p in placed %}<option value="{{ p.episode.id }}">{{ loop.index }}. {{ titles[p.episode.show_id] }} S{{ '%02d' % p.episode.season_number }}E{{ '%02d' % (p.episode.episode_number or 0) }}</option>{% endfor %}
+    </select>
+    <label>Plays right after</label>
+    <select name="after_id" style="width:100%;padding:10px;border-radius:8px;background:#00000033;color:var(--t)">
+      <option value="">(the very start)</option>
+      {% for p in placed %}<option value="{{ p.episode.id }}">{{ loop.index }}. {{ titles[p.episode.show_id] }} S{{ '%02d' % p.episode.season_number }}E{{ '%02d' % (p.episode.episode_number or 0) }}</option>{% endfor %}
+    </select>
+    <label>Why (optional)</label><input name="reason">
+    <button type="submit">Move</button>
+  </form>
+  <form method="post" action="/admin/franchises/{{ f.id }}/corrections/clear"><button class="link" style="margin-top:10px">Undo all my moves</button></form>
+</section>
+
+<section>
+  <h2>Order</h2>
+  <p><a href="?mode=franchise" style="color:var(--a)">{{ '● ' if mode == 'franchise' else '' }}Air order</a> &nbsp; <a href="?mode=story" style="color:var(--a)">{{ '● ' if mode == 'story' else '' }}Story order</a></p>
+  <table><tr><th>#</th><th>Show</th><th>Episode</th><th>Aired</th><th>How sure</th></tr>
+  {% for p in placed %}<tr><td>{{ loop.index }}</td><td>{{ titles[p.episode.show_id] }}</td><td>S{{ '%02d' % p.episode.season_number }}E{{ '%02d' % (p.episode.episode_number or 0) }}{% if p.episode.title %} {{ p.episode.title }}{% endif %}{% if p.crossover %}<br><span class="muted">crossover: {{ p.crossover }}</span>{% endif %}</td><td>{{ p.episode.original_air_date or '' }}</td><td>{{ p.confidence }}{% if p.note %}<br><span class="muted">{{ p.note }}</span>{% endif %}</td></tr>{% endfor %}
+  </table>
+</section>
+
+<section>
+  <form method="post" action="/admin/franchises/{{ f.id }}/delete"><button type="submit" style="background:#c62828">Delete this franchise</button></form>
+</section>
+{% endblock %}

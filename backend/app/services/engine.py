@@ -35,6 +35,8 @@ def _tz(profile: Profile) -> ZoneInfo:
 
 
 def _include_specials(db: Session, item: ChannelItem, profile_id: str) -> bool:
+    if item.source_type != "show":
+        return False
     if (item.progression_rule_json or {}).get("include_specials") is not None:
         return bool(item.progression_rule_json["include_specials"])
     entry = db.scalar(
@@ -47,6 +49,10 @@ def is_youtube(item: ChannelItem) -> bool:
     return item.source_type == "youtube_channel"
 
 
+def is_franchise(item: ChannelItem) -> bool:
+    return item.source_type == "franchise"
+
+
 def item_episodes(db: Session, item: ChannelItem, profile_id: str) -> list:
     """The ordered things this channel item plays: episodes of a show, or a YouTube channel's queue.
     A YouTube queue already leaves out watched and skipped videos, so it always starts at the front."""
@@ -54,7 +60,13 @@ def item_episodes(db: Session, item: ChannelItem, profile_id: str) -> list:
         from app.services.youtube import channel_queue  # local import: youtube imports models only
 
         return channel_queue(db, profile_id, item.source_id)
-    return ordered_episodes(db, item.source_id, _include_specials(db, item, profile_id))
+    from app.services import chronology  # local import: chronology imports library only
+
+    if is_franchise(item):
+        return [pl.episode for pl in chronology.franchise_order(db, item.source_id, item.chronology_mode)]
+    # Without crossovers, a story ordering or corrections this is exactly the broadcast order (ordered_episodes).
+    return chronology.show_order(db, item.source_id, _include_specials(db, item, profile_id), item.chronology_mode,
+                                 include_crossovers=(item.progression_rule_json or {}).get("include_crossovers", True))
 
 
 def skip_watched(item: ChannelItem) -> bool:

@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import utcnow
-from app.models import Channel, ChannelItem, Episode, LibraryEntry, Provider, Schedule, ScheduleItem, Show, YouTubeChannel, YouTubeVideo
+from app.models import Channel, ChannelItem, Episode, Franchise, LibraryEntry, Provider, Schedule, ScheduleItem, Show, YouTubeChannel, YouTubeVideo
 from app.schemas import ChannelItemOut, ChannelOut, EpisodeBrief, ScheduleOut, Slot, SlotItem
 from app.security import as_utc
 from app.services import engine
@@ -90,18 +90,25 @@ def item_out(db: Session, item: ChannelItem, profile_id: str) -> ChannelItemOut:
             weight=item.weight, block_size=item.block_size, status=item.status, skip_watched=True,
             next_episode=None, finished=not q, next_video_title=q[0].title if q else None,
         )
-    show = db.get(Show, item.source_id)
+    if engine.is_franchise(item):
+        f = db.get(Franchise, item.source_id)
+        title = f"{f.name} (franchise)" if f else "(removed franchise)"
+    else:
+        show = db.get(Show, item.source_id)
+        title = show.title if show else "(removed show)"
     cur = engine.ensure_cursor(db, item, profile_id)
     eps = engine.item_episodes(db, item, profile_id)
     nxt = None
     if not cur.finished and cur.next_episode_id:
         e = db.get(Episode, cur.next_episode_id)
         if e:
+            other = db.get(Show, e.show_id) if e.show_id != item.source_id else None
             nxt = EpisodeBrief(id=e.id, season=e.season_number, episode=e.episode_number, title=e.title,
-                               runtime_minutes=e.runtime_minutes, is_special=e.is_special)
+                               runtime_minutes=e.runtime_minutes, is_special=e.is_special,
+                               show=other.title if other else None)
     return ChannelItemOut(
         id=item.id, position=item.position, source_type=item.source_type, source_id=item.source_id,
-        title=show.title if show else "(removed show)", chronology_mode=item.chronology_mode, weight=item.weight,
+        title=title, chronology_mode=item.chronology_mode, weight=item.weight,
         block_size=item.block_size, status=item.status, skip_watched=engine.skip_watched(item),
         next_episode=nxt, finished=cur.finished or not eps,
     )

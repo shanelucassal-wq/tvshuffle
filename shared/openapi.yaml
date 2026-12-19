@@ -4,7 +4,7 @@ info:
   title: TVShuffle API
   description: Shared backend for the TVShuffle Android TV, Google TV and Roku apps.
     See docs/API-CONTRACTS.md.
-  version: 0.5.0
+  version: 0.6.0
 paths:
   /v1/health:
     get:
@@ -2557,6 +2557,238 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /v1/franchises:
+    get:
+      tags:
+      - franchises
+      summary: List Franchises
+      operationId: list_franchises_v1_franchises_get
+      parameters:
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FranchiseOut'
+                title: Response List Franchises V1 Franchises Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - franchises
+      summary: Create Franchise
+      operationId: create_franchise_v1_franchises_post
+      parameters:
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FranchiseIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FranchiseOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/franchises/{franchise_id}:
+    get:
+      tags:
+      - franchises
+      summary: Get Franchise
+      operationId: get_franchise_v1_franchises__franchise_id__get
+      parameters:
+      - name: franchise_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Franchise Id
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FranchiseOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - franchises
+      summary: Delete Franchise
+      operationId: delete_franchise_v1_franchises__franchise_id__delete
+      parameters:
+      - name: franchise_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Franchise Id
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/franchises/{franchise_id}/order:
+    get:
+      tags:
+      - franchises
+      summary: Order
+      operationId: order_v1_franchises__franchise_id__order_get
+      parameters:
+      - name: franchise_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Franchise Id
+      - name: mode
+        in: query
+        required: false
+        schema:
+          enum:
+          - franchise
+          - story
+          - broadcast
+          type: string
+          default: franchise
+          title: Mode
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 2000
+          minimum: 1
+          default: 200
+          title: Limit
+      - name: x-profile-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Profile-Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FranchiseOrderEntry'
+                title: Response Order V1 Franchises  Franchise Id  Order Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
 components:
   schemas:
     AccountOut:
@@ -2777,13 +3009,14 @@ components:
           enum:
           - show
           - youtube_channel
+          - franchise
           title: Source Type
           default: show
         source_id:
           type: string
           title: Source Id
-          description: Show id (in the profile's library) or YouTube channel id (followed
-            by the profile)
+          description: Show id (in the profile's library), YouTube channel id (followed
+            by the profile) or franchise id
         chronology_mode:
           type: string
           enum:
@@ -3093,6 +3326,13 @@ components:
           type: boolean
           title: Is Special
           default: false
+        show:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Show
+          description: Set when the episode belongs to another show than the item's
+            (franchise items, crossover parts)
       type: object
       required:
       - id
@@ -3133,6 +3373,13 @@ components:
           type: boolean
           title: Is Special
           default: false
+        show:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Show
+          description: Set when the episode belongs to another show than the item's
+            (franchise items, crossover parts)
         overview:
           anyOf:
           - type: string
@@ -3156,6 +3403,115 @@ components:
       - runtime_minutes
       - status
       title: EpisodeWithStatus
+    FranchiseIn:
+      properties:
+        name:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Name
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        show_ids:
+          items:
+            type: string
+          type: array
+          minItems: 1
+          title: Show Ids
+      type: object
+      required:
+      - name
+      - show_ids
+      title: FranchiseIn
+    FranchiseOrderEntry:
+      properties:
+        position:
+          type: integer
+          title: Position
+        episode:
+          $ref: '#/components/schemas/EpisodeBrief'
+        confidence:
+          type: string
+          enum:
+          - confirmed
+          - likely
+          - estimated
+          title: Confidence
+        note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Note
+        crossover:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Crossover
+        watched:
+          type: boolean
+          title: Watched
+      type: object
+      required:
+      - position
+      - episode
+      - confidence
+      - note
+      - crossover
+      - watched
+      title: FranchiseOrderEntry
+    FranchiseOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        name:
+          type: string
+          title: Name
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        shows:
+          items:
+            $ref: '#/components/schemas/FranchiseShow'
+          type: array
+          title: Shows
+        episode_count:
+          type: integer
+          title: Episode Count
+        crossover_count:
+          type: integer
+          title: Crossover Count
+        has_story_order:
+          type: boolean
+          title: Has Story Order
+      type: object
+      required:
+      - id
+      - name
+      - description
+      - shows
+      - episode_count
+      - crossover_count
+      - has_story_order
+      title: FranchiseOut
+    FranchiseShow:
+      properties:
+        id:
+          type: string
+          title: Id
+        title:
+          type: string
+          title: Title
+      type: object
+      required:
+      - id
+      - title
+      title: FranchiseShow
     Guide:
       properties:
         slots:

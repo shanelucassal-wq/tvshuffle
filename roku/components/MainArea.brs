@@ -189,8 +189,10 @@ end function
 
 function briefLabel(ep as Dynamic) as String
     if ep = invalid then return "all caught up"
-    if ep.episode <> invalid then return "S" + ep.season.ToStr() + "E" + ep.episode.ToStr()
-    return "S" + ep.season.ToStr() + " special"
+    prefix = ""
+    if ep.show <> invalid then prefix = ep.show + " "
+    if ep.episode <> invalid then return prefix + "S" + ep.season.ToStr() + "E" + ep.episode.ToStr()
+    return prefix + "S" + ep.season.ToStr() + " special"
 end function
 
 function slotRow(s as Object) as Object
@@ -293,6 +295,11 @@ sub onListSelected()
     else if a = "channelItem" then
         m.selIndex = row.index
         showDialog(row.title, ["Change where this show plays in the lineup. Tonight updates right away."], ["Move up", "Move down", "Move to top", "Move to bottom", "Remove from channel", "Cancel"], "onChannelItemAction")
+    else if a = "channelAddFr" then
+        m.backStack.Push("channels")
+        api("GET", "/franchises", invalid, "onPickFrForChannel")
+    else if a = "pickFr" then
+        api("POST", "/channels/" + m.channel.id + "/items", { source_type: "franchise", source_id: row.franchiseId, chronology_mode: row.mode }, "onChannelChanged")
     else if a = "channelAddYt" then
         m.backStack.Push("channels")
         api("GET", "/youtube/follows", invalid, "onPickYtForChannel")
@@ -488,6 +495,7 @@ sub showChannel(c as Object)
     setHeader(c.name, when)
     rows = [{ label: "+ Add a show", action: "channelAddShow" }, { label: "Start time: " + when, action: "channelTime" }]
     rows.Push({ label: "+ Add a YouTube channel", action: "channelAddYt" })
+    rows.Push({ label: "+ Add a franchise (connected shows)", action: "channelAddFr" })
     m.channelFirstRow = rows.Count()
     for each it in c.items
         nxt = briefLabel(it.next_episode)
@@ -719,6 +727,28 @@ sub onYtVideoAction()
     closeDialog()
     statuses = ["completed", "skipped"]
     if i < 2 then api("POST", "/youtube/videos/" + m.sel.id + "/progress", { status: statuses[i] }, "onYtChanged")
+end sub
+
+sub onPickFrForChannel(event as Object)
+    r = event.getData()
+    if failed(r) then return
+    inChannel = {}
+    for each it in m.channel.items
+        inChannel[it.source_id] = true
+    end for
+    rows = []
+    for each f in r.data
+        if not inChannel.DoesExist(f.id) then
+            rows.Push({ label: f.name + " (in the order they aired)", action: "pickFr", franchiseId: f.id, mode: "franchise" })
+            if f.has_story_order then rows.Push({ label: f.name + " (story order)", action: "pickFr", franchiseId: f.id, mode: "story" })
+        end if
+    end for
+    if rows.Count() = 0 then
+        setHeader("Add a franchise", "No franchises to add. Make one on your PC: admin page, Franchises.")
+    else
+        setHeader("Add a franchise to " + m.channel.name, "Crossover episodes always play together")
+    end if
+    setRows(rows)
 end sub
 
 sub onPickYtForChannel(event as Object)

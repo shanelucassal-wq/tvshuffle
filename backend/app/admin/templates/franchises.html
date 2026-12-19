@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block body %}
+<p><a href="/admin" style="color:var(--a)">&larr; Back to admin</a></p>
+{% if msg %}<div class="msg">{{ msg }}</div>{% endif %}
+{% if err %}<div class="err">{{ err }}</div>{% endif %}
+<section>
+  <h2>Franchises</h2>
+  <p class="muted">A franchise is a group of connected shows, for example three shows that share characters and crossovers. TVShuffle plays them as one list in the order they aired, keeps crossover episodes together, and can follow a story order you paste in.</p>
+  {% if franchises %}
+  <table><tr><th>Name</th><th>Shows</th><th>Episodes</th><th>Crossovers</th><th>Story order</th></tr>
+  {% for f in franchises %}<tr><td><a href="/admin/franchises/{{ f.id }}" style="color:var(--a)">{{ f.name }}</a></td><td>{{ f.shows|map(attribute='title')|join(', ') }}</td><td>{{ f.episode_count }}</td><td>{{ f.crossover_count }}</td><td>{{ 'Yes' if f.has_story_order else 'No' }}</td></tr>{% endfor %}
+  </table>
+  {% else %}<p class="muted">No franchises yet.</p>{% endif %}
+</section>
+<section>
+  <h2>Make a franchise</h2>
+  {% if shows %}
+  <form method="post" action="/admin/franchises">
+    <label>Name</label><input name="name" maxlength="200" placeholder="One City">
+    <label>Shows (add them in My Shows on the TV first)</label>
+    {% for s in shows %}<label style="display:flex;gap:8px;align-items:center;opacity:1"><input type="checkbox" name="show_id" value="{{ s.id }}" style="width:auto"> {{ s.title }}</label>{% endfor %}
+    <button type="submit">Create franchise</button>
+  </form>
+  {% else %}<p class="muted">Add the shows to My Shows on the TV first.</p>{% endif %}
+</section>
+{% endblock %}

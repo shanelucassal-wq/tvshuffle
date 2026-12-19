@@ -77,3 +77,11 @@
 * Android setup needs two adb commands (notification access and "display over other apps").
 * Roku needs "Control by mobile apps" enabled and the PC server running; Roku app ids are matched by installed app name, falling back to well-known ids (unverified).
 * Not suitable for app-store distribution.
+
+## Phase 4 limitations (franchise chronology)
+* No franchise, crossover or story-order data ships with TVShuffle. The owner builds franchises and records crossovers on the admin page; there is no free, licensed source of crossover or in-universe chronology data.
+* Air order relies on TVmaze airstamps. Episodes with only a date are placed at the end of that day and marked "estimated"; episodes with no date go last.
+* "Nights aired back to back" suggestions mostly reflect a shared schedule, not crossovers; they are only hints.
+* Story orders are pasted as "Show S01E05" lines; lines that don't match an episode in TVShuffle are reported and skipped.
+* Crossover parts from another show are pulled into a single-show channel only when that show's episodes are in TVShuffle (add it to My Shows).
+* Franchises are shared by all profiles on the server.

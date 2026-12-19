@@ -23,13 +23,14 @@ def _episode(db: Session, episode_id: str) -> Episode:
 
 
 def advance_channels_for(db: Session, profile_id: str, ep: Episode) -> None:
-    """A finished or skipped episode moves every channel item showing that show past it."""
+    """A finished or skipped episode moves every channel item that plays it past it: the show's own items, and
+    franchise items or other shows' items that include it (crossover parts)."""
     items = db.scalars(
         select(ChannelItem).join(Channel).where(
-            Channel.profile_id == profile_id, ChannelItem.source_type == "show", ChannelItem.source_id == ep.show_id)
+            Channel.profile_id == profile_id, ChannelItem.source_type.in_(("show", "franchise")))
     )
     for item in items:
-        engine.advance_past(db, item, profile_id, ep.id)
+        engine.advance_past(db, item, profile_id, ep.id)  # does nothing when the item doesn't play this episode
 
 
 @router.get("/history", response_model=list[HistoryOut])

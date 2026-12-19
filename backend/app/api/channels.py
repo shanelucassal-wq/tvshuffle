@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from app.db import get_db, utcnow
 from app.deps import get_profile
 from app.errors import ApiError
-from app.models import Channel, ChannelItem, Episode, LibraryEntry, Profile, Schedule, YouTubeFollow
+from app.models import Channel, ChannelItem, Episode, Franchise, LibraryEntry, Profile, Schedule, YouTubeFollow
 from app.schemas import (
     ChannelIn,
     ChannelItemIn,
@@ -110,6 +110,9 @@ def add_item(channel_id: str, body: ChannelItemIn, profile: Profile = Depends(ge
             YouTubeFollow.profile_id == profile.id, YouTubeFollow.channel_id == body.source_id))
         if followed is None:
             raise ApiError(422, "not_followed", "Add the YouTube channel on the YouTube screen first")
+    elif body.source_type == "franchise":
+        if db.get(Franchise, body.source_id) is None:
+            raise ApiError(422, "not_found", "That franchise doesn't exist")
     else:
         entry = db.scalar(select(LibraryEntry).where(
             LibraryEntry.profile_id == profile.id, LibraryEntry.show_id == body.source_id, LibraryEntry.status != "removed"))

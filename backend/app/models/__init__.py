@@ -12,10 +12,26 @@ from app.models.programming import (
     ViewingHistory,
 )
 from app.models.youtube import AppSetting, StoredSecret, YouTubeChannel, YouTubeFollow, YouTubeVideo
+from app.models.chronology import (
+    ChronologyCorrection,
+    CrossoverEvent,
+    CrossoverPart,
+    Franchise,
+    FranchiseMembership,
+    Ordering,
+    OrderingEntry,
+)
 from app.models.service_links import RokuLinkTest, ServiceLink
 from app.models.providers import Provider, ProviderAccount, ProviderCapability, ProviderLinkTemplate
 
 __all__ = [
+    "ChronologyCorrection",
+    "CrossoverEvent",
+    "CrossoverPart",
+    "Franchise",
+    "FranchiseMembership",
+    "Ordering",
+    "OrderingEntry",
     "RokuLinkTest",
     "ServiceLink",
     "Channel",

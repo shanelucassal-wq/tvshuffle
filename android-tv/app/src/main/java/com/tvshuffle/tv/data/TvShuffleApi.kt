@@ -47,8 +47,9 @@ class TvShuffleApi(
     suspend fun createChannel(name: String, startTime: String): Channel =
         post("/channels", ChannelIn(name = name, schedule = ScheduleIn(startTimeLocal = startTime)))
     suspend fun deleteChannel(id: String) { sendNoContent("DELETE", "/channels/$id") }
-    suspend fun addToChannel(channelId: String, sourceId: String, sourceType: String = "show"): Channel =
-        post("/channels/$channelId/items", ChannelItemIn(sourceId, sourceType))
+    suspend fun addToChannel(channelId: String, sourceId: String, sourceType: String = "show", chronologyMode: String = "broadcast"): Channel =
+        post("/channels/$channelId/items", ChannelItemIn(sourceId, sourceType, chronologyMode))
+    suspend fun franchises(): List<Franchise> = get("/franchises")
     suspend fun removeFromChannel(channelId: String, itemId: String): Channel =
         send<Unit?, Channel>("DELETE", "/channels/$channelId/items/$itemId", null)
     suspend fun reorderChannel(channelId: String, itemIds: List<String>): Channel =

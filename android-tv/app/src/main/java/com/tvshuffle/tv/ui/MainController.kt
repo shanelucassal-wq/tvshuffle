@@ -9,6 +9,7 @@ import com.tvshuffle.tv.autopilot.Autopilot
 import com.tvshuffle.tv.autopilot.Handoff
 import com.tvshuffle.tv.data.ApiException
 import com.tvshuffle.tv.data.Channel
+import com.tvshuffle.tv.data.Franchise
 import com.tvshuffle.tv.data.Home
 import com.tvshuffle.tv.data.LibraryEntry
 import com.tvshuffle.tv.data.PendingConfirmation
@@ -63,6 +64,7 @@ sealed interface Overlay {
     data class YouTubeSignIn(val code: String? = null, val url: String? = null, val note: String? = null) : Overlay
     data class YouTubeSubs(val channels: List<YouTubeChannel>, val busy: Boolean = false) : Overlay
     data class PickYouTube(val channel: Channel, val options: List<YouTubeFollow>) : Overlay
+    data class PickFranchise(val channel: Channel, val options: List<Franchise>) : Overlay
 }
 
 /** Holds the main screens' state. All decisions about what plays next come from the backend. */
@@ -427,6 +429,16 @@ class MainController(
     fun pickYouTube(c: Channel) = launchSafe {
         val inChannel = c.items.map { it.sourceId }.toSet()
         overlay = Overlay.PickYouTube(c, api.youtubeFollows().filter { it.channel.id !in inChannel })
+    }
+
+    fun pickFranchise(c: Channel) = launchSafe {
+        val inChannel = c.items.filter { it.sourceType == "franchise" }.map { it.sourceId }.toSet()
+        overlay = Overlay.PickFranchise(c, api.franchises().filter { it.id !in inChannel })
+    }
+
+    /** mode "franchise" = in the order they aired (crossovers together); "story" = the saved story order. */
+    fun addFranchiseToChannel(c: Channel, f: Franchise, mode: String) = launchSafe {
+        overlay = null; api.addToChannel(c.id, f.id, "franchise", mode); channels = api.channels()
     }
 
     fun addYouTubeToChannel(c: Channel, f: YouTubeFollow) = launchSafe {

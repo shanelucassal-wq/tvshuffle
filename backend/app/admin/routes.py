@@ -16,10 +16,10 @@ from app.config import get_settings
 from app.db import get_db, utcnow
 from app.deps import ADMIN_COOKIE
 from app.errors import ApiError
-from app.models import Device, Profile, User
+from app.models import Device, Episode, Profile, User
 from app.security import hash_secret, read_session, sign_session, verify_secret
 from app.services import pairing as pairing_service
-from app.services import roku_autopilot, roku_ecp, service_links
+from app.services import chronology, roku_autopilot, roku_ecp, service_links
 from app.services import youtube as yt
 
 router = APIRouter(prefix="/admin", include_in_schema=False)
@@ -332,3 +332,226 @@ def roku_links_result(request: Request, test_id: str = Form(...), result: str = 
     t.result = result
     db.commit()
     return RedirectResponse("/admin/roku-links?msg=Result saved. Thank you!", status_code=303)
+
+
+# ---------- Franchises (Phase 4): build franchises, crossovers, story orders and corrections on the PC ----------
+def _owner_shows(db: Session, owner: User):
+    from app.models import LibraryEntry, Profile as P, Show
+
+    return list(db.scalars(select(Show).join(LibraryEntry, LibraryEntry.show_id == Show.id).join(P, P.id == LibraryEntry.profile_id)
+                           .where(P.user_id == owner.id, P.deleted_at.is_(None), LibraryEntry.status != "removed")
+                           .distinct().order_by(Show.sort_title)))
+
+
+def _go(fid: str | None = None, msg: str | None = None, err: str | None = None) -> RedirectResponse:
+    from urllib.parse import quote
+
+    base = f"/admin/franchises/{fid}" if fid else "/admin/franchises"
+    q = f"?msg={quote(msg)}" if msg else (f"?err={quote(err)}" if err else "")
+    return RedirectResponse(base + q, status_code=303)
+
+
+@router.get("/franchises", response_class=HTMLResponse)
+def franchises_page(request: Request, db: Session = Depends(get_db), msg: str | None = None, err: str | None = None):
+    from app.api.franchises import franchise_out
+    from app.models import Franchise
+
+    owner = _owner(request, db)
+    if owner is None:
+        return RedirectResponse("/admin/login", status_code=303)
+    fr = [franchise_out(db, f) for f in db.scalars(select(Franchise).order_by(Franchise.name))]
+    return _render(request, "franchises.html", franchises=fr, shows=_owner_shows(db, owner), msg=msg, err=err)
+
+
+@router.post("/franchises")
+async def franchises_create(request: Request, db: Session = Depends(get_db)):
+    from app.api import franchises as fapi
+
+    owner = _owner(request, db)
+    if owner is None:
+        return RedirectResponse("/admin/login", status_code=303)
+    form = await request.form()
+    name, show_ids = str(form.get("name", "")).strip(), [str(v) for v in form.getlist("show_id")]
+    if not name or len(show_ids) < 1:
+        return _go(err="Give the franchise a name and tick at least one show")
+    try:
+        f = fapi.create(db, name, show_ids)
+    except ApiError as exc:
+        return _go(err=exc.message)
+    db.commit()
+    return _go(f.id, msg=f"Created {name}")
+
+
+@router.get("/franchises/{fid}", response_class=HTMLResponse)
+def franchise_page(fid: str, request: Request, db: Session = Depends(get_db), mode: str = "franchise",
+                   msg: str | None = None, err: str | None = None):
+    from app.models import CrossoverEvent, Franchise, Show
+
+    owner = _owner(request, db)
+    if owner is None:
+        return RedirectResponse("/admin/login", status_code=303)
+    f = db.get(Franchise, fid)
+    if f is None:
+        return _go(err="Franchise not found")
+    mode = "story" if mode == "story" else "franchise"
+    placed = chronology.franchise_order(db, f.id, mode)
+    titles = {m.show_id: db.get(Show, m.show_id).title for m in f.members}
+    events = list(db.scalars(select(CrossoverEvent).where(CrossoverEvent.franchise_id == f.id).order_by(CrossoverEvent.created_at)))
+    ev_rows = []
+    for ev in events:
+        parts = []
+        for p in ev.parts:
+            e = db.get(Episode, p.episode_id)
+            parts.append(f"{titles.get(e.show_id) or db.get(Show, e.show_id).title} S{e.season_number:02d}E{(e.episode_number or 0):02d}")
+        ev_rows.append({"event": ev, "parts": parts})
+    suggestions = []
+    for g in chronology.suggest_crossovers(db, f.id)[:40]:
+        suggestions.append({"ids": ",".join(e.id for e in g), "date": g[0].original_air_date,
+                            "labels": [f"{titles[e.show_id]} S{e.season_number:02d}E{(e.episode_number or 0):02d}" for e in g]})
+    story = chronology.story_ordering(db, "franchise", f.id)
+    return _render(request, "franchise.html", f=f, mode=mode, placed=placed, titles=titles, events=ev_rows,
+                   suggestions=suggestions, story=story, issues=chronology.validate(db, f.id),
+                   other_shows=[s for s in _owner_shows(db, owner) if s.id not in titles], msg=msg, err=err)
+
+
+@router.post("/franchises/{fid}/crossover")
+def franchise_crossover(fid: str, request: Request, name: str = Form(""), lines: str = Form(""), ids: str = Form(""),
+                        confidence: str = Form("likely"), source: str = Form(""), db: Session = Depends(get_db)):
+    from app.models import Franchise, Show
+
+    owner = _owner(request, db)
+    if owner is None:
+        return RedirectResponse("/admin/login", status_code=303)
+    f = db.get(Franchise, fid)
+    if f is None:
+        return _go(err="Franchise not found")
+    if confidence not in ("confirmed", "likely", "estimated"):
+        confidence = "likely"
+    if ids:
+        episode_ids = [i for i in ids.split(",") if i]
+    else:
+        # Lines may name any show in TVShuffle, so one-off crossovers with outside shows work too.
+        shows = [db.get(Show, m.show_id) for m in f.members] + [s for s in _owner_shows(db, owner)
+                                                               if s.id not in {m.show_id for m in f.members}]
+        eps, unmatched = chronology.match_lines(db, shows, lines)
+        if unmatched:
+            return _go(fid, err="Couldn't find: " + "; ".join(unmatched[:5]))
+        episode_ids = [e.id for e in eps]
+    try:
+        chronology.create_crossover(db, name or "Crossover", episode_ids, f.id, confidence, source or None)
+    except ApiError as exc:
+        return _go(fid, err=exc.message)
+    db.commit()
+    _regen_all(db)
+    return _go(fid, msg="Crossover saved. Its parts now play together.")
+
+
+@router.post("/franchises/{fid}/crossover/{eid}/delete")
+def franchise_crossover_delete(fid: str, eid: str, request: Request, db: Session = Depends(get_db)):
+    from app.models import CrossoverEvent
+
+    if _owner(request, db) is None:
+        return RedirectResponse("/admin/login", status_code=303)
+    ev = db.get(CrossoverEvent, eid)
+    if ev is not None:
+        db.delete(ev)
+        db.commit()
+        _regen_all(db)
+    return _go(fid, msg="Crossover removed")
+
+
+@router.post("/franchises/{fid}/story")
+def franchise_story(fid: str, request: Request, lines: str = Form(""), source: str = Form(""),
+                    confidence: str = Form("likely"), clear: str = Form(""), db: Session = Depends(get_db)):
+    if _owner(request, db) is None:
+        return RedirectResponse("/admin/login", status_code=303)
+    if clear:
+        old = chronology.story_ordering(db, "franchise", fid)
+        if old is not None:
+            db.delete(old)
+            db.commit()
+            _regen_all(db)
+        return _go(fid, msg="Story order removed")
+    if confidence not in ("confirmed", "likely", "estimated"):
+        confidence = "likely"
+    try:
+        ordering, unmatched = chronology.import_story(db, "franchise", fid, lines, source or None, confidence)
+    except ApiError as exc:
+        return _go(fid, err=exc.message)
+    db.commit()
+    _regen_all(db)
+    note = f" {len(unmatched)} lines didn't match: " + "; ".join(unmatched[:5]) if unmatched else ""
+    return _go(fid, msg=f"Story order saved with {len(ordering.entries)} episodes.{note}")
+
+
+@router.post("/franchises/{fid}/move")
+def franchise_move(fid: str, request: Request, episode_id: str = Form(...), after_id: str = Form(""),
+                   reason: str = Form(""), db: Session = Depends(get_db)):
+    if _owner(request, db) is None:
+        return RedirectResponse("/admin/login", status_code=303)
+    try:
+        chronology.move(db, "franchise", fid, episode_id, after_id or None, reason or None)
+    except ApiError as exc:
+        return _go(fid, err=exc.message)
+    db.commit()
+    _regen_all(db)
+    return _go(fid, msg="Moved. Corrections apply on top of the computed order.")
+
+
+@router.post("/franchises/{fid}/corrections/clear")
+def franchise_corrections_clear(fid: str, request: Request, db: Session = Depends(get_db)):
+    from app.models import ChronologyCorrection
+
+    if _owner(request, db) is None:
+        return RedirectResponse("/admin/login", status_code=303)
+    for c in db.scalars(select(ChronologyCorrection).where(ChronologyCorrection.scope_type == "franchise",
+                                                          ChronologyCorrection.scope_id == fid)):
+        db.delete(c)
+    db.commit()
+    _regen_all(db)
+    return _go(fid, msg="Your moves were undone")
+
+
+@router.post("/franchises/{fid}/members")
+def franchise_member(fid: str, request: Request, show_id: str = Form(...), action: str = Form("add"), db: Session = Depends(get_db)):
+    from app.models import Franchise, FranchiseMembership
+
+    if _owner(request, db) is None:
+        return RedirectResponse("/admin/login", status_code=303)
+    f = db.get(Franchise, fid)
+    if f is None:
+        return _go(err="Franchise not found")
+    existing = next((m for m in f.members if m.show_id == show_id), None)
+    if action == "remove" and existing:
+        f.members.remove(existing)
+    elif action == "add" and not existing:
+        f.members.append(FranchiseMembership(show_id=show_id))
+    db.commit()
+    _regen_all(db)
+    return _go(fid, msg="Shows updated")
+
+
+@router.post("/franchises/{fid}/delete")
+def franchise_delete(fid: str, request: Request, db: Session = Depends(get_db)):
+    from app.models import ChannelItem, Franchise
+
+    if _owner(request, db) is None:
+        return RedirectResponse("/admin/login", status_code=303)
+    f = db.get(Franchise, fid)
+    if f is not None:
+        for item in db.scalars(select(ChannelItem).where(ChannelItem.source_type == "franchise", ChannelItem.source_id == f.id)):
+            db.delete(item)
+        db.delete(f)
+        db.commit()
+        _regen_all(db)
+    return _go(msg="Franchise deleted")
+
+
+def _regen_all(db: Session) -> None:
+    """Chronology changes can move what plays next in any channel: re-plan future blocks (tonight's stays)."""
+    from app.models import Channel
+    from app.services import engine
+
+    for ch in db.scalars(select(Channel)):
+        engine.regenerate_channel(db, ch)
+    db.commit()

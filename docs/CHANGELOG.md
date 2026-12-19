@@ -4,6 +4,10 @@ All notable changes to TVShuffle are recorded here.
 
 ## [Unreleased]
 
+### 2026-12-19: Phase 4 franchise chronology (backend 0.6.0, Android 0.3.8, Roku 0.6)
+* Backend: migration 0006; chronology engine; franchise channel items; crossover parts in single-show channels; `/v1/franchises`; admin franchise pages; `EpisodeBrief.show`.
+* Android 0.3.8: "Add franchise" in My Channels; next-episode labels show the other show's name. Roku 0.6: "+ Add a franchise".
+
 ### 2026-12-18: Service links (backend 0.5.0, Android 0.3.7)
 * Backend: migration 0005 (`service_links`, `roku_link_tests`); admin page `/admin/roku-links` to paste show/episode links, test them on a Roku and record what happened.
 * Roku Autopilot: episode link → `mediaType=episode`, show link → `mediaType=series`, none → plain app launch (the 0.4.2 Roku Search launch is removed). YouTube uses `mediaType=live`.
