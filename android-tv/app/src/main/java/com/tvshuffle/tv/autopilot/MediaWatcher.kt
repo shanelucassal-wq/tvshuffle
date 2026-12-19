@@ -30,8 +30,10 @@ class MediaWatcher : NotificationListenerService() {
         override fun onSessionDestroyed() { check(destroyed = true); rescan() }
     }
 
+    /** YouTube videos are short and autoplay quickly, so look every second instead of every ten. */
+    private var fastTick = false
     private val tick = object : Runnable {
-        override fun run() { check(); main.postDelayed(this, 10_000) }
+        override fun run() { check(); main.postDelayed(this, if (fastTick) 1_000 else 10_000) }
     }
 
     override fun onListenerConnected() {
@@ -55,7 +57,9 @@ class MediaWatcher : NotificationListenerService() {
         if (h == null) { controller?.unregisterCallback(callback); controller = null; detector = null; handoffSession = null; return }
         if (h.sessionId != handoffSession) {
             handoffSession = h.sessionId
-            detector = EndDetector(h.runtimeMinutes * 60_000L)
+            fastTick = h.packageName.contains("youtube")
+            detector = if (fastTick) EndDetector.forYouTube(h.runtimeMinutes * 60_000L)
+                else EndDetector(h.runtimeMinutes * 60_000L)
         }
         val sessions = runCatching { manager?.getActiveSessions(Autopilot.watcherComponent(this)) }.getOrNull().orEmpty()
         val match = sessions.firstOrNull { it.packageName == h.packageName }

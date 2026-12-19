@@ -14,7 +14,13 @@ class EndDetector(
     private val expectedRuntimeMs: Long,
     private val creditsMarginMs: Long = 30_000,
     private val minShareOfRuntime: Double = 0.8,
+    private val minDurationMs: Long = 5 * 60_000,
 ) {
+    companion object {
+        /** YouTube: no credits to skip, and short videos count. Act just before YouTube's own autoplay. */
+        fun forYouTube(expectedRuntimeMs: Long) = EndDetector(expectedRuntimeMs, creditsMarginMs = 2_500, minDurationMs = 0)
+    }
+
     enum class State { PLAYING, PAUSED, BUFFERING, STOPPED, NONE }
 
     var playedMs: Long = 0
@@ -32,7 +38,7 @@ class EndDetector(
         if (!sawPlaying) return false
         if (title != null && firstTitle == null) firstTitle = title
 
-        if (positionMs != null && durationMs != null && durationMs > 5 * 60_000 &&
+        if (positionMs != null && durationMs != null && durationMs > minDurationMs &&
             positionMs >= durationMs - creditsMarginMs) return true
         val enough = expectedRuntimeMs > 0 && playedMs >= expectedRuntimeMs * minShareOfRuntime
         if ((state == State.STOPPED || state == State.NONE) && enough) return true

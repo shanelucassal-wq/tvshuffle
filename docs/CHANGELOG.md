@@ -4,6 +4,9 @@ All notable changes to TVShuffle are recorded here.
 
 ## [Unreleased]
 
+### 2026-12-18: Android 0.3.5
+* TVShuffle Auto: YouTube videos end 2.5 s before the end (any length), checked every second, so TVShuffle takes over before YouTube's own autoplay starts a random video.
+
 ### 2026-12-18: Quick lineup reordering (backend 0.4.1, Android 0.3.4, Roku 0.5)
 * Backend: reordering a channel now re-plans the not-yet-started part of tonight's running block too (watched, skipped and playing programs stay put). Previously a reorder only affected future nights.
 * Android: ▲ / ▼ buttons beside each show in My Channels.
