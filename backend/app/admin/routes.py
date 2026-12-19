@@ -19,6 +19,7 @@ from app.errors import ApiError
 from app.models import Device, Profile, User
 from app.security import hash_secret, read_session, sign_session, verify_secret
 from app.services import pairing as pairing_service
+from app.services import roku_autopilot, roku_ecp, service_links
 from app.services import youtube as yt
 
 router = APIRouter(prefix="/admin", include_in_schema=False)
@@ -176,3 +177,158 @@ def youtube_client(request: Request, client_id: str = Form(...), client_secret: 
     except ApiError as exc:
         return RedirectResponse(f"/admin?err={exc.message}", status_code=303)
     return RedirectResponse("/admin?msg=YouTube is set up. Connect your account from the TV.", status_code=303)
+
+
+# ---------- Roku service links (Roku Autopilot only; the Android apps don't use these) ----------
+ROKU_RESULT_LABELS = {
+    "exact_episode": "Played the exact episode by itself",
+    "wrong_episode": "Played, but a different episode",
+    "series_started": "Started the show (episode it chose)",
+    "show_page": "Opened the show's page, didn't play",
+    "app_home": "Opened the app's home page",
+    "nothing": "Nothing happened / error",
+}
+TEST_KIND_LABELS = {"episode": "Episode link", "series": "Show link", "app": "No link",
+                    "youtube_live": "YouTube (live)", "youtube_short": "YouTube (shortFormVideo)"}
+
+
+def _rokus(db: Session, owner: User) -> list[Device]:
+    return list(db.scalars(select(Device).where(
+        Device.user_id == owner.id, Device.revoked_at.is_(None), Device.platform == "roku", Device.lan_ip.is_not(None))))
+
+
+def _link_rows(db: Session, owner: User) -> list[dict]:
+    from app.models import LibraryEntry, Profile as P
+    from app.services.library import ordered_episodes, watched_ids
+
+    rows, seen = [], set()
+    entries = db.scalars(select(LibraryEntry).join(P, P.id == LibraryEntry.profile_id).where(
+        P.user_id == owner.id, P.deleted_at.is_(None), LibraryEntry.status == "active",
+        LibraryEntry.preferred_provider_id.is_not(None)))
+    for e in entries:
+        key = (e.show_id, e.preferred_provider_id)
+        if key in seen:
+            continue
+        seen.add(key)
+        eps = ordered_episodes(db, e.show_id, e.include_specials)
+        watched = watched_ids(db, e.profile_id, [x.id for x in eps])
+        nxt = next((x for x in eps if x.id not in watched), None)
+        prov = e.preferred_provider
+        rows.append({
+            "show": e.show, "provider": prov, "next": nxt,
+            "show_link": service_links.find(db, e.show_id, prov.id, None),
+            "episode_link": service_links.find(db, e.show_id, prov.id, nxt.id) if nxt else None,
+        })
+    return sorted(rows, key=lambda r: (r["provider"].name, r["show"].title))
+
+
+@router.get("/roku-links", response_class=HTMLResponse)
+def roku_links(request: Request, db: Session = Depends(get_db), msg: str | None = None, err: str | None = None,
+               test: str | None = None):
+    from app.models import RokuLinkTest
+
+    owner = _owner(request, db)
+    if owner is None:
+        return RedirectResponse("/admin/login", status_code=303)
+    pending = db.get(RokuLinkTest, test) if test else None
+    results = db.scalars(select(RokuLinkTest).where(RokuLinkTest.result.is_not(None))
+                         .order_by(RokuLinkTest.created_at.desc()).limit(100)).all()
+    return _render(request, "roku_links.html", rows=_link_rows(db, owner), rokus=_rokus(db, owner), pending=pending,
+                   results=results, result_labels=ROKU_RESULT_LABELS, kind_labels=TEST_KIND_LABELS, msg=msg, err=err)
+
+
+@router.post("/roku-links/save")
+def roku_links_save(request: Request, show_id: str = Form(...), provider: str = Form(...), episode_id: str = Form(""),
+                    show_url: str = Form(""), show_cid: str = Form(""), episode_url: str = Form(""),
+                    episode_cid: str = Form(""), db: Session = Depends(get_db)):
+    from app.models import Provider, Show
+
+    owner = _owner(request, db)
+    if owner is None:
+        return RedirectResponse("/admin/login", status_code=303)
+    prov = db.scalar(select(Provider).where(Provider.slug == provider))
+    show = db.get(Show, show_id)
+    if prov is None or show is None:
+        return RedirectResponse("/admin/roku-links?err=Show not found", status_code=303)
+    try:
+        service_links.save(db, show.id, prov, None, show_url, show_cid)
+        if episode_id:
+            service_links.save(db, show.id, prov, episode_id, episode_url, episode_cid)
+    except ApiError as exc:
+        db.rollback()
+        return RedirectResponse(f"/admin/roku-links?err={show.title}: {exc.message}", status_code=303)
+    db.commit()
+    return RedirectResponse(f"/admin/roku-links?msg=Saved {show.title}", status_code=303)
+
+
+def _start_test(db: Session, provider_slug: str, title: str, kind: str, content_id: str | None) -> str:
+    from app.models import RokuLinkTest
+
+    t = RokuLinkTest(provider_slug=provider_slug, title=title[:300], link_kind=kind, content_id=content_id)
+    db.add(t)
+    db.commit()
+    return t.id
+
+
+@router.post("/roku-links/test")
+def roku_links_test(request: Request, device_id: str = Form(...), show_id: str = Form(...), provider: str = Form(...),
+                    kind: str = Form(...), episode_id: str = Form(""), db: Session = Depends(get_db)):
+    """Send one deep link to the Roku now (no session, nothing recorded as watched), then ask what happened."""
+    from app.models import Provider, Show
+
+    owner = _owner(request, db)
+    if owner is None:
+        return RedirectResponse("/admin/login", status_code=303)
+    device = db.get(Device, device_id)
+    prov = db.scalar(select(Provider).where(Provider.slug == provider))
+    show = db.get(Show, show_id)
+    if device is None or device.user_id != owner.id or not device.lan_ip or prov is None or show is None:
+        return RedirectResponse("/admin/roku-links?err=Roku or show not found", status_code=303)
+    try:
+        app_id = roku_autopilot._app_id(device.lan_ip, prov.slug, prov.name)
+        link = service_links.find(db, show.id, prov.id, episode_id or None) if kind != "app" else None
+        if kind != "app" and link is None:
+            return RedirectResponse("/admin/roku-links?err=Save a link first", status_code=303)
+        media = {"episode": "episode", "series": "series"}.get(kind)
+        roku_ecp.launch(device.lan_ip, app_id, content_id=link.content_id if link else None, media_type=media)
+    except ApiError as exc:
+        return RedirectResponse(f"/admin/roku-links?err={exc.message}", status_code=303)
+    tid = _start_test(db, prov.slug, show.title, kind, link.content_id if link else None)
+    return RedirectResponse(f"/admin/roku-links?test={tid}", status_code=303)
+
+
+@router.post("/roku-links/youtube-test")
+def roku_links_youtube(request: Request, device_id: str = Form(...), media: str = Form("live"), db: Session = Depends(get_db)):
+    from app.models import YouTubeVideo
+
+    owner = _owner(request, db)
+    if owner is None:
+        return RedirectResponse("/admin/login", status_code=303)
+    device = db.get(Device, device_id)
+    video = db.scalar(select(YouTubeVideo).order_by(YouTubeVideo.published_at.desc()))
+    if device is None or device.user_id != owner.id or not device.lan_ip or video is None:
+        return RedirectResponse("/admin/roku-links?err=Need a Roku and at least one YouTube video in TVShuffle", status_code=303)
+    media_type = "live" if media == "live" else "shortFormVideo"
+    try:
+        app_id = roku_autopilot._app_id(device.lan_ip, "youtube", "YouTube")
+        roku_ecp.launch(device.lan_ip, app_id, content_id=video.youtube_id, media_type=media_type)
+    except ApiError as exc:
+        return RedirectResponse(f"/admin/roku-links?err={exc.message}", status_code=303)
+    kind = "youtube_live" if media == "live" else "youtube_short"
+    tid = _start_test(db, "youtube", video.title, kind, video.youtube_id)
+    return RedirectResponse(f"/admin/roku-links?test={tid}", status_code=303)
+
+
+@router.post("/roku-links/result")
+def roku_links_result(request: Request, test_id: str = Form(...), result: str = Form(...), db: Session = Depends(get_db)):
+    from app.models import RokuLinkTest
+
+    owner = _owner(request, db)
+    if owner is None:
+        return RedirectResponse("/admin/login", status_code=303)
+    t = db.get(RokuLinkTest, test_id)
+    if t is None or result not in ROKU_RESULT_LABELS:
+        return RedirectResponse("/admin/roku-links?err=Test not found", status_code=303)
+    t.result = result
+    db.commit()
+    return RedirectResponse("/admin/roku-links?msg=Result saved. Thank you!", status_code=303)

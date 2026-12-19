@@ -73,6 +73,26 @@ Columns per spec: discovery · episode ID · availability · deep link · direct
 
 Every Roku item resolves to a `manual` plan with clear instructions.
 
+## 2a. Service links (backend 0.5.0, 2026-12-18)
+
+The owner pastes a show's (and optionally the next episode's) web address on the admin page (`/admin/roku-links`).
+TVShuffle reads the service's ID from it (`app/services/service_links.py`; the ID can be overridden).
+
+* **Roku:** the PC sends `launch/{app}?contentId=<id>&mediaType=episode` (episode link) or `mediaType=series`
+  (show link; Roku says the app then picks the episode from its own bookmarks). No link: plain app launch.
+  Roku requires certified apps to accept deep links, but each app picks its own ID format, so the web-address ID is
+  a best guess until tested.
+* **Android TV / Google TV:** `/playback/resolve` puts a `deep_link` plan (the saved address, opened in the
+  service's package) before the existing `open_app` plan. Apps older than 0.3.7 ignore it. No link saved: plans
+  are unchanged.
+* **YouTube on Roku:** `mediaType=live` (as documented by Home Assistant) replaces `shortFormVideo`.
+
+Device results are recorded on the admin page ("Test results"). Results so far:
+
+| Service | Roku: episode link | Roku: show link | Android: link |
+|---|---|---|---|
+| (none yet: awaiting tests on the owner's TVs) | | | |
+
 ## 3. Verification procedure (Phase 5)
 
 For each provider the owner subscribes to, on each owned Android TV or Google TV device:

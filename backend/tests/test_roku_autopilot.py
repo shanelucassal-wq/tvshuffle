@@ -16,9 +16,6 @@ class FakeRoku:
         self.launched: list[str] = []
         self.player = '<player state="close" error="false"/>'
         self.blocked = False
-        self.active = None
-        self.catalog = {"The Blacklist": "593099"}  # what Roku Search can open, by show title -> app id
-        self.searches: list[dict] = []
 
     def handler(self, req: httpx.Request) -> httpx.Response:
         assert req.url.host == "192.168.12.81" and req.url.port == 8060
@@ -29,15 +26,6 @@ class FakeRoku:
         if req.url.path.startswith("/launch/"):
             self.launched.append(req.url.path.split("/")[-1] + (f"?{req.url.query.decode()}" if req.url.query else ""))
             return httpx.Response(200)
-        if req.url.path == "/search/browse":
-            q = dict(req.url.params)
-            self.searches.append(q)
-            if q.get("launch") == "true" and self.catalog.get(q.get("keyword")) == q.get("provider-id"):
-                self.active = q["provider-id"]
-            return httpx.Response(200)
-        if req.url.path == "/query/active-app":
-            app = f'<app id="{self.active}">x</app>' if self.active else "<app>Roku</app>"
-            return httpx.Response(200, text=f"<active-app>{app}</active-app>")
         if req.url.path == "/query/media-player":
             return httpx.Response(200, text=self.player)
         return httpx.Response(404)
@@ -51,7 +39,6 @@ class FakeRoku:
 def roku():
     fake = FakeRoku()
     roku_ecp.set_client(httpx.Client(transport=httpx.MockTransport(fake.handler)))
-    roku_ecp._sleep = lambda s: None
     ap.reset()
     yield fake
     roku_ecp.set_client(None)
@@ -101,10 +88,8 @@ def test_launches_app_detects_end_and_opens_next_program(owner_client, roku, db)
     plan = owner_client.get("/v1/playback/resolve", params={"item_id": slots[0]["item"]["id"], "platform": "roku"}, headers=h).json()
     assert plan["plans"][0]["type"] == "open_app"
     out = owner_client.post("/v1/playback/remote-launch", json={"slot_id": slots[0]["id"]}, headers=h).json()
-    # Peacock, matched by its installed name, opened on the show through Roku Search.
-    assert roku.launched == [] and roku.active == "593099"
-    assert roku.searches[0]["keyword"] == "The Blacklist" and roku.searches[0]["season"] == "1"
-    assert "Peacock is opening The Blacklist. Play Season 1, Episode 1" in out["text"]
+    assert roku.launched == ["593099"]  # Peacock, matched by its installed name; no service link saved
+    assert "Peacock is opening. Find The Blacklist and play Season 1, Episode 1" in out["text"]
 
     # Not playing yet, then playing, then reaching the credits of a 43-minute episode.
     ap.poll_once(db, now_ms=0)
@@ -114,8 +99,7 @@ def test_launches_app_detects_end_and_opens_next_program(owner_client, roku, db)
     roku.playing("593099", "play", 43 * 60 - 15, 43 * 60)
     ap.poll_once(db, now_ms=43 * 60_000)
 
-    # Roku Search couldn't open Survivor on Paramount+, so the app's home page opened instead.
-    assert roku.launched == ["31440"]
+    assert roku.launched == ["593099", "31440"]  # Survivor on Paramount+ opened by itself
     hist = owner_client.get("/v1/history", headers=h).json()
     done = [x for x in hist if x["status"] == "completed"]
     assert len(done) == 1 and done[0]["source"] == "player_reported" and done[0]["title"].startswith("The Blacklist")
@@ -131,7 +115,7 @@ def test_stopping_early_is_not_finished_and_answering_on_tv_stops_watching(owner
     ap.poll_once(db, now_ms=0)
     roku.player = '<player state="close" error="false"/>'
     ap.poll_once(db, now_ms=5 * 60_000)
-    assert roku.launched == [] and len(roku.searches) == 1
+    assert roku.launched == ["593099"]
     assert [x for x in owner_client.get("/v1/history", headers=h).json() if x["status"] == "completed"] == []
     owner_client.post(f"/v1/playback/sessions/{out['session_id']}/outcome", json={"outcome": "partial"}, headers=h)
     db.expire_all()

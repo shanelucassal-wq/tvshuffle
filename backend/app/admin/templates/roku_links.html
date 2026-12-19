@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block body %}
+<p><a href="/admin" style="color:var(--a)">&larr; Back to admin</a></p>
+{% if msg %}<div class="msg">{{ msg }}</div>{% endif %}
+{% if err %}<div class="err">{{ err }}</div>{% endif %}
+
+{% if pending %}
+<section style="border:2px solid var(--a)">
+  <h2>Look at the Roku: what happened?</h2>
+  <p class="muted">{{ kind_labels[pending.link_kind] }} for <b>{{ pending.title }}</b> ({{ pending.provider_slug }}). Wait about 15 seconds without touching the remote, then pick what you saw.</p>
+  <form method="post" action="/admin/roku-links/result">
+    <input type="hidden" name="test_id" value="{{ pending.id }}">
+    {% for key, label in result_labels.items() %}
+      <button type="submit" name="result" value="{{ key }}" style="display:block;width:100%;text-align:left">{{ label }}</button>
+    {% endfor %}
+  </form>
+</section>
+{% endif %}
+
+<section>
+  <h2>Service links</h2>
+  <p class="muted">These let your Roku open a show directly in Netflix, Hulu, Disney+ and the others. Roku Autopilot uses them, and the Android apps try them before opening the app's home page. With no link saved, nothing changes.</p>
+  <ol class="muted" style="padding-left:20px">
+    <li>On this PC, open the service's website (for example netflix.com), sign in, and open the show's page.</li>
+    <li>Copy the address from the top of the browser and paste it into <b>Show link</b> below. Click Save.</li>
+    <li>For an exact episode, open that episode's page or start playing it on the website, copy that address into <b>Episode link</b>.</li>
+    <li>Click a Test button and watch the Roku, then answer the question that appears at the top of this page.</li>
+  </ol>
+  {% if not rokus %}<div class="err">No Roku has reported its address yet. Open TVShuffle on the Roku once, then reload this page.</div>{% endif %}
+</section>
+
+{% for r in rows %}
+<section>
+  <h2>{{ r.show.title }} <span class="muted">on {{ r.provider.name }}</span></h2>
+  <form method="post" action="/admin/roku-links/save">
+    <input type="hidden" name="show_id" value="{{ r.show.id }}">
+    <input type="hidden" name="provider" value="{{ r.provider.slug }}">
+    <label>Show link (the show's page on {{ r.provider.name }})</label>
+    <input name="show_url" value="{{ r.show_link.url if r.show_link else '' }}" placeholder="Paste the address of the show's page">
+    {% if r.show_link %}<p class="muted">ID sent to the Roku: {{ r.show_link.content_id }}</p>{% endif %}
+    <label>ID override (leave empty unless a test shows the ID is wrong)</label>
+    <input name="show_cid" value="">
+    {% if r.next %}
+      <input type="hidden" name="episode_id" value="{{ r.next.id }}">
+      <label>Episode link for the next episode: Season {{ r.next.season_number }}, Episode {{ r.next.episode_number or 0 }}{% if r.next.title %} ({{ r.next.title }}){% endif %}</label>
+      <input name="episode_url" value="{{ r.episode_link.url if r.episode_link else '' }}" placeholder="Optional: paste the address of that episode">
+      {% if r.episode_link %}<p class="muted">ID sent to the Roku: {{ r.episode_link.content_id }}</p>{% endif %}
+      <input type="hidden" name="episode_cid" value="">
+    {% endif %}
+    <button type="submit">Save</button>
+  </form>
+  {% if rokus %}
+  <form method="post" action="/admin/roku-links/test" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
+    <input type="hidden" name="show_id" value="{{ r.show.id }}">
+    <input type="hidden" name="provider" value="{{ r.provider.slug }}">
+    <input type="hidden" name="episode_id" value="{{ r.next.id if r.next else '' }}">
+    <input type="hidden" name="device_id" value="{{ rokus[0].id }}">
+    {% if r.episode_link %}<button type="submit" name="kind" value="episode">Test episode link</button>{% endif %}
+    {% if r.show_link %}<button type="submit" name="kind" value="series">Test show link</button>{% endif %}
+    <button type="submit" name="kind" value="app">Test with no link</button>
+  </form>
+  {% endif %}
+</section>
+{% else %}
+<section><p class="muted">No shows with a streaming service chosen yet. Choose a service for each show in My Shows on the TV.</p></section>
+{% endfor %}
+
+{% if rokus %}
+<section>
+  <h2>YouTube on the Roku</h2>
+  <p class="muted">Sends the newest YouTube video in TVShuffle to the Roku's YouTube app. Try both and answer after each.</p>
+  <form method="post" action="/admin/roku-links/youtube-test" style="display:flex;gap:8px">
+    <input type="hidden" name="device_id" value="{{ rokus[0].id }}">
+    <button type="submit" name="media" value="live">Test YouTube (new way)</button>
+    <button type="submit" name="media" value="short">Test YouTube (old way)</button>
+  </form>
+</section>
+{% endif %}
+
+<section>
+  <h2>Test results</h2>
+  {% if results %}
+  <table><tr><th>Service</th><th>Show</th><th>Link</th><th>Result</th></tr>
+  {% for t in results %}<tr><td>{{ t.provider_slug }}</td><td>{{ t.title }}</td><td>{{ kind_labels[t.link_kind] }}</td><td>{{ result_labels[t.result] }}</td></tr>{% endfor %}
+  </table>
+  {% else %}<p class="muted">No tests yet.</p>{% endif %}
+</section>
+{% endblock %}

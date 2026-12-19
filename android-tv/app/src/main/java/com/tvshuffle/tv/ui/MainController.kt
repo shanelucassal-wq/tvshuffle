@@ -151,6 +151,23 @@ class MainController(
                 )
                 return@launchSafe
             }
+            if (plan.type == "deep_link" && plan.androidPackage != null && plan.uri != null) {
+                // A service link saved on the PC admin page: open the show/episode page in the service's own app.
+                // If the app can't take the link, fall through to the next plan (the plain app launch, as before).
+                val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(plan.uri))
+                    .setPackage(plan.androidPackage).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (intent.resolveActivity(context.packageManager) == null) continue
+                val sess = api.startSession(SessionStart(itemId = slot.item.id, slotId = slot.id, planType = "deep_link"))
+                if (Autopilot.enabled) {
+                    Autopilot.begin(context, Handoff(sess.sessionId, slot.channelId, plan.androidPackage, slot.item.label(),
+                        slot.item.runtimeMinutes ?: 30, System.currentTimeMillis()))
+                }
+                message = "Opening ${slot.item.providerName ?: "the app"}: ${slot.item.label()}" +
+                    (slot.item.title?.let { " ($it)" } ?: "")
+                if (runCatching { context.startActivity(intent) }.isSuccess) return@launchSafe
+                Autopilot.cancel(sess.sessionId)
+                continue
+            }
             if (plan.type == "open_app" && plan.androidPackage != null) {
                 val pm = context.packageManager
                 val intent = pm.getLeanbackLaunchIntentForPackage(plan.androidPackage)

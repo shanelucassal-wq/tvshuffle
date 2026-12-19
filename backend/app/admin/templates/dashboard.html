@@ -25,6 +25,7 @@
     <td><form method="post" action="/admin/devices/{{ d.id }}/revoke"><button class="link">Remove</button></form></td></tr>
   {% endfor %}</table>
   {% else %}<p class="muted">No TVs paired yet.</p>{% endif %}
+  {% if devices %}<p><a href="/admin/roku-links" style="color:var(--a)">Service links (open shows directly) and Roku tests &rarr;</a></p>{% endif %}
 </section>
 <section>
   <h2>YouTube</h2>

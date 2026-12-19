@@ -1,8 +1,9 @@
 """Roku Autopilot (TVShuffle Auto): the PC opens the right Roku app for each program and notices when it ends.
 
 Works through Roku's home-network control API (see roku_ecp.py). Switched on per Roku by the owner on the admin
-page. What it can do depends on each app: Roku reports play/pause and often position/duration for the app on
-screen, but TVShuffle can't pick the episode inside Netflix or Peacock; the viewer does that.
+page. Each show can have a service link (admin page) holding the service's own ID, sent as a Roku deep link;
+without one the app's home page opens and the viewer picks the episode. Roku reports play/pause and often
+position/duration for the app on screen, which is how the end of a program is noticed.
 Nothing is decrypted, recorded or captured."""
 
 import json
@@ -32,11 +33,13 @@ from app.models import (
 from app.services import engine
 from app.services import library as lib
 from app.services import roku_ecp as ecp
+from app.services import service_links
 from app.services.seed import DATA_FILE
 
 log = logging.getLogger("tvshuffle")
 YOUTUBE_APP_NAMES = ("youtube",)
 GIVE_UP_AFTER = timedelta(hours=3)
+YOUTUBE_MEDIA_TYPE = "live"
 
 
 class EndDetector:
@@ -122,6 +125,22 @@ def check_device(device: Device) -> str:
     return device.lan_ip
 
 
+def launch_episode(db: Session, ip: str, app_id: str, show: Show, prov, ep: Episode) -> str:
+    """Open the service's Roku app as close to the episode as its links allow. Returns the level used:
+    'episode' (an episode link: mediaType=episode), 'series' (a show link: mediaType=series, the app picks the
+    episode from its own bookmarks) or 'app' (no link saved: the app's home page)."""
+    link = service_links.find(db, show.id, prov.id, ep.id)
+    if link:
+        ecp.launch(ip, app_id, content_id=link.content_id, media_type="episode")
+        return "episode"
+    link = service_links.find(db, show.id, prov.id, None)
+    if link:
+        ecp.launch(ip, app_id, content_id=link.content_id, media_type="series")
+        return "series"
+    ecp.launch(ip, app_id)
+    return "app"
+
+
 def start(db: Session, device: Device, profile: Profile, slot: ScheduleItem) -> dict:
     """Open the app for this program on the Roku, start a session, and watch for the end."""
     ip = check_device(device)
@@ -130,8 +149,9 @@ def start(db: Session, device: Device, profile: Profile, slot: ScheduleItem) -> 
         v = db.get(YouTubeVideo, slot.item_id)
         ytc = db.get(YouTubeChannel, v.channel_id)
         app_id = _app_id(ip, "youtube", "YouTube")
-        # Deep link by video id: unverified on Roku's YouTube app; if it only opens the app, search for the title.
-        ecp.launch(ip, app_id, content_id=v.youtube_id, media_type="shortFormVideo")
+        # Deep link by video id with mediaType=live, the form Home Assistant documents for Roku's YouTube app
+        # (shortFormVideo only opened the app). To be confirmed on the owner's Roku from the admin test page.
+        ecp.launch(ip, app_id, content_id=v.youtube_id, media_type=YOUTUBE_MEDIA_TYPE)
         runtime = v.runtime_minutes or 10
         text = f"YouTube is opening \"{v.title}\" from {ytc.title}. If it just opens YouTube, search for the title."
         title = v.title
@@ -143,13 +163,18 @@ def start(db: Session, device: Device, profile: Profile, slot: ScheduleItem) -> 
         if prov is None:
             raise ApiError(422, "no_provider", f"Choose a streaming service for {show.title} in My Shows first")
         app_id = _app_id(ip, prov.slug, prov.name)
-        on_show = ecp.open_show(ip, app_id, show.title, ep.season_number)
+        kind = launch_episode(db, ip, app_id, show, prov, ep)
         runtime = ep.runtime_minutes or 45
         num = f"Season {ep.season_number}, Episode {ep.episode_number}" if ep.episode_number is not None else "the special"
         title = f"{show.title} S{ep.season_number}E{ep.episode_number or 0}"
-        where = f"{prov.name} is opening {show.title}." if on_show else f"{prov.name} is opening. Find {show.title} and play"
-        text = (f"{where} Play {num}" + (f" ({ep.title})" if ep.title else "") +
-                ". TVShuffle will open the next program when it ends.")
+        label = num + (f" ({ep.title})" if ep.title else "")
+        if kind == "episode":
+            where = f"{prov.name} is opening {show.title}, {label}."
+        elif kind == "series":
+            where = f"{prov.name} is opening {show.title}. It should pick up your next episode: {label}."
+        else:
+            where = f"{prov.name} is opening. Find {show.title} and play {label}."
+        text = where + " TVShuffle will open the next program when it ends."
     for old in db.scalars(select(PlaybackSession).where(PlaybackSession.profile_id == profile.id, PlaybackSession.outcome.is_(None))):
         old.outcome, old.ended_at = "unknown", utcnow()
     sess = PlaybackSession(profile_id=profile.id, device_id=device.id, schedule_item_id=slot.id, item_type=slot.item_type,

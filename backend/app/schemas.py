@@ -397,6 +397,9 @@ class PlaybackPlan(BaseModel):
     type: Literal["in_app", "deep_link", "open_app", "manual"]
     android_package: str | None = None
     youtube_video_id: str | None = Field(None, description="For in_app YouTube playback with the official embedded player")
+    uri: str | None = Field(None, description="For deep_link: the service's own web address for the show or episode, "
+                            "opened in android_package. Older apps ignore deep_link plans and use the next plan.")
+    link_level: Literal["episode", "series"] | None = Field(None, description="For deep_link: what the link points at")
     verified: bool = False
     instructions: dict[str, Any] | None = None
 

@@ -4,6 +4,12 @@ All notable changes to TVShuffle are recorded here.
 
 ## [Unreleased]
 
+### 2026-12-18: Service links (backend 0.5.0, Android 0.3.7)
+* Backend: migration 0005 (`service_links`, `roku_link_tests`); admin page `/admin/roku-links` to paste show/episode links, test them on a Roku and record what happened.
+* Roku Autopilot: episode link → `mediaType=episode`, show link → `mediaType=series`, none → plain app launch (the 0.4.2 Roku Search launch is removed). YouTube uses `mediaType=live`.
+* `/playback/resolve` (Android): optional `deep_link` plan with `uri` and `link_level` before `open_app`, only when a link is saved. Additive; older apps skip it.
+* Android 0.3.7: opens a `deep_link` plan in the service's app, falling back to the existing app launch. Nothing else changed.
+
 ### 2026-12-18: Backend 0.4.2
 * Roku Autopilot opens the show itself through Roku Search (ECP `search/browse` with `launch=true`, the show's title, season and the chosen app). If the app doesn't come up within 8 s, it falls back to opening the app's home page. Roku has no way to pick the episode.
 

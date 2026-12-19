@@ -4,7 +4,7 @@ info:
   title: TVShuffle API
   description: Shared backend for the TVShuffle Android TV, Google TV and Roku apps.
     See docs/API-CONTRACTS.md.
-  version: 0.4.2
+  version: 0.5.0
 paths:
   /v1/health:
     get:
@@ -3635,6 +3635,23 @@ components:
           - type: 'null'
           title: Youtube Video Id
           description: For in_app YouTube playback with the official embedded player
+        uri:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Uri
+          description: 'For deep_link: the service''s own web address for the show
+            or episode, opened in android_package. Older apps ignore deep_link plans
+            and use the next plan.'
+        link_level:
+          anyOf:
+          - type: string
+            enum:
+            - episode
+            - series
+          - type: 'null'
+          title: Link Level
+          description: 'For deep_link: what the link points at'
         verified:
           type: boolean
           title: Verified

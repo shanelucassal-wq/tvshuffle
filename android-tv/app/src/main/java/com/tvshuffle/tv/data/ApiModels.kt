@@ -229,6 +229,8 @@ data class PlaybackPlan(
     val type: String,
     @SerialName("android_package") val androidPackage: String? = null,
     @SerialName("youtube_video_id") val youtubeVideoId: String? = null,
+    val uri: String? = null,
+    @SerialName("link_level") val linkLevel: String? = null,
     val verified: Boolean = false,
     val instructions: Map<String, kotlinx.serialization.json.JsonElement>? = null,
 ) {

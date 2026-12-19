@@ -12,9 +12,12 @@ from app.models.programming import (
     ViewingHistory,
 )
 from app.models.youtube import AppSetting, StoredSecret, YouTubeChannel, YouTubeFollow, YouTubeVideo
+from app.models.service_links import RokuLinkTest, ServiceLink
 from app.models.providers import Provider, ProviderAccount, ProviderCapability, ProviderLinkTemplate
 
 __all__ = [
+    "RokuLinkTest",
+    "ServiceLink",
     "Channel",
     "ChannelItem",
     "Cursor",

@@ -46,7 +46,7 @@ from app.schemas import (
 )
 from app.security import as_utc
 from app.services import engine
-from app.services import roku_autopilot
+from app.services import roku_autopilot, service_links
 from app.services import library as lib
 from app.api.providers import summarize
 from app.services.views import SlotBuilder, next_start, slots_for_profile
@@ -193,6 +193,12 @@ def resolve_episode(db: Session, profile: Profile, ep: Episode, platform: str) -
             ProviderLinkTemplate.provider_id == prov.id, ProviderLinkTemplate.platform == platform,
             ProviderLinkTemplate.level == "app", ProviderLinkTemplate.status != "broken"))
         if tpl and tpl.package_name:
+            # A service link saved on the admin page comes first; with none saved the plans are exactly as before.
+            ep_link = service_links.find(db, show.id, prov.id, ep.id)
+            link = ep_link or service_links.find(db, show.id, prov.id, None)
+            if link:
+                plans.append(PlaybackPlan(type="deep_link", android_package=tpl.package_name, uri=link.url,
+                                          link_level="episode" if ep_link else "series", verified=False))
             plans.append(PlaybackPlan(type="open_app", android_package=tpl.package_name, verified=tpl.status == "verified"))
     plans.append(manual)
     return PlaybackResolve(plans=plans, capability_summary=summarize(prov, cap))
